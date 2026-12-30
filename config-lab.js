@@ -16,35 +16,67 @@ function injectStyles() {
       display: none;
       align-items: center;
       justify-content: center;
-      background: rgba(4, 6, 10, 0.88);
+      background: radial-gradient(circle at 50% 45%, rgba(16, 26, 44, 0.72), rgba(4, 6, 10, 0.92));
       backdrop-filter: blur(14px);
       padding: 18px;
+      perspective: 1400px;
       font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       color: #f4f5f7;
     }
     #cfglab-overlay.open { display: flex; }
 
+    /* Realistic 3D Desktop Monitor Bezel & Stand Illusion */
     .cfglab-shell {
-      width: min(1000px, 96vw);
-      max-height: 92vh;
+      width: min(1020px, 96vw);
+      max-height: 90vh;
       display: flex;
       flex-direction: column;
-      background: #0a0d13;
-      border: 1px solid #222938;
-      border-radius: 10px;
-      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.88);
+      background: #161922;
+      border: 8px solid #1f2430;
+      border-bottom-width: 18px;
+      border-radius: 16px;
+      box-shadow:
+        0 46px 110px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(255, 255, 255, 0.14),
+        inset 0 2px 0 rgba(255, 255, 255, 0.18),
+        0 0 55px rgba(14, 165, 233, 0.16);
+      transform: rotateX(1.6deg);
+      transform-origin: 50% 60%;
       overflow: hidden;
+      position: relative;
     }
     .cfglab-topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 16px;
-      background: #07090e;
-      border-bottom: 1px solid #1b2130;
+      padding: 8px 14px;
+      background: linear-gradient(180deg, #1d2332, #151a25);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
       font-family: "JetBrains Mono", ui-monospace, monospace;
       font-size: 11px;
-      color: rgba(244, 245, 247, 0.6);
+      color: rgba(244, 245, 247, 0.72);
+    }
+    .os-taskbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 14px;
+      background: rgba(9, 13, 21, 0.95);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 10.5px;
+      color: rgba(244, 245, 247, 0.72);
+    }
+    .os-start {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 10px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+      font-weight: 600;
     }
     .cfglab-brand {
       display: inline-flex;
@@ -654,6 +686,11 @@ export function openConfigLab(building, opts = {}) {
           </div>
         </aside>
         <section class="cfglab-main">${mainHtml}</section>
+      </div>
+      <div class="os-taskbar">
+        <span class="os-start">⊞ FieldOS 11</span>
+        <span>${deviceTitle}</span>
+        <span>ETH0: 1 Gbps ▲ · ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
       </div>
     </div>
   `;

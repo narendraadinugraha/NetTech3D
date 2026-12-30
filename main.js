@@ -1479,9 +1479,16 @@ pipeline.start((dt, time, fps) => {
     if (!world.getActiveInterior() && world.mountainBtsStations && !sim.isModalOpen() && !repairLab.isActive()) {
       const pPos = player.getActivePosition();
       for (const st of world.mountainBtsStations) {
-        if (pPos.distanceTo(st.pos) <= 6.8) {
+        if (Math.hypot(pPos.x - st.pos.x, pPos.z - st.pos.z) <= 8.5) {
           nearBts = st;
           break;
+        }
+      }
+      // Also allow inspecting NJ Waterfront BTS Tower (N10) directly with [E]
+      if (!nearBts && world.nodes) {
+        const njBts = world.nodes.find((n) => n.id === 'N10');
+        if (njBts && Math.hypot(pPos.x - njBts.position.x, pPos.z - njBts.position.z) <= 7.5) {
+          nearBts = { id: 'bts_nj', name: njBts.name, pos: njBts.position, calibrated: njBts.status === 'online', nodeRef: njBts };
         }
       }
     }

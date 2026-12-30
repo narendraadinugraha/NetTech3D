@@ -808,8 +808,8 @@ export function createSim(world, player, fx) {
       return;
     }
 
-    // Priority 2: Near a faulted outdoor tower/cabinet
-    if (nearestNode && nearestNodeDist <= INTERACT_RADIUS) {
+    // Priority 2: Near an outdoor tower/cabinet (show status clearly even when already online!)
+    if (nearestNode && nearestNodeDist <= INTERACT_RADIUS + 2.2) {
       if (player.state.mode === 'vehicle') {
         stats.promptText = `Tekan [F] turun dari mobil untuk memperbaiki ${nearestNode.name}`;
       } else if (player.keys.e) {

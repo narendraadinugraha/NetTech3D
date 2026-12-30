@@ -6066,7 +6066,7 @@ export function createWorld(scene) {
       school:    { w: 24, d: 18, h: 4.6, wall: 0xf5efe0, ceil: 0xfaf7ef, light: 0xfffdf5 },
       cafe:      { w: 20, d: 16, h: 4.5, wall: 0x6b3e2e, ceil: 0x291c16, light: 0xffc87c },
       office:    { w: 28, d: 20, h: 4.8, wall: 0xe2e8f0, ceil: 0xf1f5f9, light: 0xeef6ff },
-      clinic:    { w: 24, d: 18, h: 4.6, wall: 0xf8fafc, ceil: 0xffffff, light: 0xf0fdfa },
+      clinic:    { w: 24, d: 18, h: 4.6, wall: 0xcbd5e1, ceil: 0xdbe2ea, light: 0xdff2ef },
       trading:   { w: 30, d: 22, h: 6.4, wall: 0x111827, ceil: 0x090d16, light: 0xcbe5ff },
       broadcast: { w: 28, d: 20, h: 5.4, wall: 0x111827, ceil: 0x090d16, light: 0xdbeafe },
     };
@@ -6077,8 +6077,8 @@ export function createWorld(scene) {
     // Themed Floor & Wall Materials
     const floorMat = new THREE.MeshStandardMaterial({
       map: getInteriorFloorTex(rt),
-      roughness: rt === 'cafe' ? 0.52 : rt === 'clinic' ? 0.18 : rt === 'office' ? 0.72 : 0.34,
-      metalness: rt === 'clinic' ? 0.12 : 0.05,
+      roughness: rt === 'cafe' ? 0.52 : rt === 'clinic' ? 0.48 : rt === 'office' ? 0.72 : 0.34,
+      metalness: rt === 'clinic' ? 0.04 : 0.05,
     });
     const floor = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.3, roomD), floorMat);
     floor.position.y = -0.15;
@@ -6112,11 +6112,13 @@ export function createWorld(scene) {
     ceiling.position.set(0, roomH + 0.05, 0);
     interiorGroup.add(backWall, leftWall, rightWall, frontWall, ceiling);
 
-    // Primary Interior Lighting
-    const mainLight = new THREE.PointLight(cfg.light, rt === 'cafe' ? 18 : 24, roomW + 10, 1.3);
+    // Primary Interior Lighting (balanced to prevent HDR bloom washout in light rooms like Clinic)
+    const mainIntensity = rt === 'clinic' ? 11.5 : rt === 'cafe' ? 18 : 22;
+    const backIntensity = rt === 'clinic' ? 8.5 : 14;
+    const mainLight = new THREE.PointLight(cfg.light, mainIntensity, roomW + 10, 1.35);
     mainLight.position.set(0, roomH - 0.7, halfD * 0.2);
     interiorGroup.add(mainLight);
-    const backLight = new THREE.PointLight(rt === 'trading' || rt === 'broadcast' ? 0x38bdf8 : cfg.light, 16, roomW + 6, 1.4);
+    const backLight = new THREE.PointLight(rt === 'trading' || rt === 'broadcast' ? 0x38bdf8 : cfg.light, backIntensity, roomW + 6, 1.45);
     backLight.position.set(0, roomH - 0.8, -halfD * 0.45);
     interiorGroup.add(backLight);
 
