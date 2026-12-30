@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { openNodeQuiz, isNodeQuizOpen } from './hud/node-quiz.js';
 
 /**
  * sim.js — Gameplay simulation:
@@ -553,7 +554,7 @@ export function createSim(world, player, fx) {
       return;
     }
 
-    // Outdoors: check if on foot near an enterable mission building door
+    // Outdoors: check if on foot near an enterable mission building door OR a faulted outdoor tower/cabinet
     if (player.state.mode === 'foot') {
       const pos = player.state.charPos;
       for (let i = 0; i < world.buildings.length; i++) {
@@ -573,6 +574,34 @@ export function createSim(world, player, fx) {
             : ' Cek PC Klien (kiri) untuk bukti fisik lalu perbaiki di Rak Jaringan!';
           showToast(`Masuk ke ${b.name} (${b.levelLabel}).${upsHint}`, 4.2);
           return;
+        }
+      }
+
+      // Faulted outdoor relay towers & fiber cabinets now open a quick TKJ Diagnostic Quiz!
+      if (!isNodeQuizOpen()) {
+        for (let i = 0; i < world.nodes.length; i++) {
+          const n = world.nodes[i];
+          if (n.status !== 'fault') continue;
+          if (Math.hypot(pos.x - n.position.x, pos.z - n.position.z) <= INTERACT_RADIUS + 2.2) {
+            setModalOpen(true);
+            openNodeQuiz(n, {
+              playSfx: (k) => fx.playSfx(k),
+              onPass: (nodeRef, wrongTries) => {
+                nodeRef.status = 'online';
+                nodeRef.repairProgress = 0;
+                stats.repairedCount++;
+                const basePts = stats.weather === 'storm' ? 300 : 180;
+                const pts = Math.max(80, basePts - wrongTries * 25);
+                stats.score += pts;
+                saveProgress();
+                fx.emitRepairComplete(nodeRef.position);
+                showToast(`+${pts} PTS — ${nodeRef.name} kembali ONLINE!`, 3.0);
+                setModalOpen(false);
+              },
+              onClose: () => setModalOpen(false),
+            });
+            return;
+          }
         }
       }
     }
@@ -808,36 +837,13 @@ export function createSim(world, player, fx) {
       return;
     }
 
-    // Priority 2: Near an outdoor tower/cabinet (show status clearly even when already online!)
+    // Priority 2: Near a faulted outdoor tower/cabinet -> Tap [E] to solve TKJ diagnostic question!
     if (nearestNode && nearestNodeDist <= INTERACT_RADIUS + 2.2) {
+      stats.repairProgress = 0;
       if (player.state.mode === 'vehicle') {
-        stats.promptText = `Tekan [F] turun dari mobil untuk memperbaiki ${nearestNode.name}`;
-      } else if (player.keys.e) {
-        const repairDur = upgrades.fast_toolkit ? REPAIR_DURATION * 0.5 : REPAIR_DURATION;
-        nearestNode.repairProgress = Math.min(1, nearestNode.repairProgress + dt / repairDur);
-        stats.repairProgress = nearestNode.repairProgress;
-        stats.promptText = `Memperbaiki ${nearestNode.name}... (${Math.round(nearestNode.repairProgress * 100)}%)`;
-
-        sparkTimer += dt;
-        if (sparkTimer >= 0.1) {
-          sparkTimer = 0;
-          fx.emitRepairSpark(nearestNode.position);
-        }
-
-        if (nearestNode.repairProgress >= 1) {
-          nearestNode.status = 'online';
-          nearestNode.repairProgress = 0;
-          stats.repairedCount++;
-          const pts = stats.weather === 'storm' ? 300 : 150;
-          stats.score += pts;
-          saveProgress();
-          fx.emitRepairComplete(nearestNode.position);
-          showToast(`+${pts} PTS — ${nearestNode.name} kembali online!`, 2.6);
-        }
+        stats.promptText = `Tekan [F] turun dari mobil untuk mendiagnosis ${nearestNode.name}`;
       } else {
-        nearestNode.repairProgress = Math.max(0, nearestNode.repairProgress - dt * 0.5);
-        stats.repairProgress = nearestNode.repairProgress;
-        stats.promptText = `Tahan [E] untuk memperbaiki ${nearestNode.name}`;
+        stats.promptText = `Tekan [E] Jawab Diagnostik TKJ — ${nearestNode.name}`;
       }
       return;
     }
