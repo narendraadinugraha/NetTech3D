@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { CASE_DATA, T568B_ORDER } from '../sim.js';
 import { isConfigLabOpen } from '../config-lab.js';
-import { buildFull3DConsole } from './console3d.js';
+import { openNetTraceOS, isNetTraceOSOpen } from './nettrace-os.js';
 
 export function createRepair3DLab({ sim, fx, player, isAnyModalOpen }) {
 // ============================================================================
@@ -498,7 +498,7 @@ function updateFull3DRepair(dt, time) {
   if (r3dMode === 'fusion_splice' && r3dSpliceState) { updateFull3DFusionSplice(dt, time); return; }
   if (r3dMode === 'line_card' && r3dLineCardState) { updateFull3DLineCard(dt, time); return; }
   if (r3dMode === 'bts_pointing' && r3dBtsState) { updateFull3DBtsPointing(dt, time); return; }
-  if (r3dMode === 'console3d' && r3dConsoleState) { r3dConsoleState.update(dt, time); return; }
+  if (r3dMode === 'pc_boot' && r3dConsoleState) { r3dConsoleState.update(dt, time); return; }
 
   // Gentle idle hover-bob on the active 3D tool so player intuitively sees the next physical step!
   const idleBob = Math.sin(time * 4.5) * 0.06;
@@ -568,7 +568,7 @@ function updateFull3DRepair(dt, time) {
 function handoffToConfigLab(building, hardwareWrongs) {
   setTimeout(() => {
     ensureFull3DRenderer();
-    r3dMode = 'console3d';
+    r3dMode = 'pc_boot';
     r3dBuilding = building;
     r3dActive = true;
     r3dApState = null;
@@ -581,45 +581,94 @@ function handoffToConfigLab(building, hardwareWrongs) {
     if (r3dNextBtn) r3dNextBtn.style.display = 'none';
     if (r3dRetryBtn) r3dRetryBtn.style.display = 'none';
     if (r3dHintEl) r3dHintEl.style.display = 'none';
+    if (r3dPromptEl) r3dPromptEl.textContent = 'Membuka Laptop Teknisi NetTrace OS...';
 
     while (r3dGroup.children.length) r3dGroup.remove(r3dGroup.children[0]);
     r3dClickables = [];
 
-    r3dYaw = 0.0;
-    r3dPitch = 0.62;
-    r3dCamTargetFocus.set(0, 0.45, 0.15);
-    r3dCamTargetDist = 7.6;
+    // 3D Rugged Laptop Opening Animation + Smooth Camera Zoom-In Into Screen!
+    const laptop = new THREE.Group();
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.55, roughness: 0.4 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.2, 2.2), bodyMat);
+    base.position.y = 0.1;
+    laptop.add(base);
 
-    r3dConsoleState = buildFull3DConsole({
-      building,
-      group: r3dGroup,
-      clickables: r3dClickables,
-      setPrompt: (txt) => { if (r3dPromptEl) r3dPromptEl.textContent = txt; },
-      setSteps: (labels, activeIdx = 1) => {
-        if (!r3dStepsEl) return;
-        r3dStepsEl.innerHTML = labels.map((lb, idx) =>
-          `<span class="r3d-step ${idx < activeIdx ? 'done' : idx === activeIdx ? 'active' : ''}">${lb}</span>`
-        ).join('');
+    const lid = new THREE.Group();
+    lid.position.set(0, 0.2, -1.05);
+    lid.rotation.x = Math.PI * 0.48; // Starts closed flat!
+    const lidFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.05, 0.12), bodyMat);
+    lidFrame.position.set(0, 1.02, 0);
+    lid.add(lidFrame);
+
+    const bootC = document.createElement('canvas');
+    bootC.width = 512; bootC.height = 320;
+    const bCtx = bootC.getContext('2d');
+    bCtx.fillStyle = '#050b16'; bCtx.fillRect(0, 0, 512, 320);
+    bCtx.strokeStyle = '#38bdf8'; bCtx.lineWidth = 5; bCtx.strokeRect(10, 10, 492, 300);
+    bCtx.fillStyle = '#38bdf8'; bCtx.font = 'bold 34px monospace'; bCtx.textAlign = 'center';
+    bCtx.fillText('◈ NetTrace OS', 256, 138);
+    bCtx.fillStyle = '#94a3b8'; bCtx.font = 'bold 18px monospace';
+    bCtx.fillText('MEMUAT DESKTOP DIAGNOSTIK TKJ...', 256, 188);
+    const bootTex = new THREE.CanvasTexture(bootC);
+    bootTex.colorSpace = THREE.SRGBColorSpace;
+    const scrMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.94, 1.82), new THREE.MeshBasicMaterial({ map: bootTex }));
+    scrMesh.position.set(0, 1.02, 0.068);
+    lid.add(scrMesh);
+    laptop.add(lid);
+    r3dGroup.add(laptop);
+
+    r3dYaw = 0;
+    r3dPitch = 0.55;
+    r3dCamFocus.set(0, 0.7, -0.5);
+    r3dCamTargetFocus.set(0, 1.12, -1.0);
+    r3dCamDist = 6.2;
+    r3dCamTargetDist = 1.85;
+
+    let bootElapsed = 0;
+    let openedOS = false;
+    r3dConsoleState = {
+      hintText: '',
+      update(dt) {
+        bootElapsed += dt;
+        const p = Math.min(1, bootElapsed / 0.65);
+        // Smooth ease-out lid open from flat to upright
+        const ease = 1 - Math.pow(1 - p, 3);
+        lid.rotation.x = Math.PI * 0.48 * (1 - ease) - 0.14 * ease;
+        r3dPitch = 0.55 * (1 - ease) + 0.18 * ease;
+        if (bootElapsed >= 0.92 && !openedOS) {
+          openedOS = true;
+          r3dActive = false;
+          r3dBuilding = null;
+          r3dConsoleState = null;
+          if (r3dOverlay) r3dOverlay.classList.remove('open');
+          sim.setModalOpen(true);
+          openNetTraceOS(building, {
+            playSfx: (k) => fx.playSfx(k),
+            onPass: (b, cfgWrongs) => {
+              const earned = sim.completeBuildingCase(b, hardwareWrongs + cfgWrongs);
+              sim.stats.toastMessage = `${b.name} ONLINE ✓ (+${earned} PTS — Hardware 3D + NetTrace OS Tuntas!)`;
+              sim.stats.toastTimer = 3.8;
+              if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+              sim.setModalOpen(false);
+            },
+            onCancel: () => {
+              if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+              if (!isAnyModalOpen()) sim.setModalOpen(false);
+            },
+          });
+        }
       },
-      playSfx: (k) => fx.playSfx(k),
-      onPass: (b, cfgWrongs) => {
-        const earned = sim.completeBuildingCase(b, hardwareWrongs + cfgWrongs);
-        sim.stats.toastMessage = `${b.name} ONLINE ✓ (+${earned} PTS — Full 3D Hardware + Konsol 3D Tuntas!)`;
-        sim.stats.toastTimer = 3.8;
-        r3dConsoleState = null;
-        closeFull3DRepair();
-        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      },
-    });
+    };
     if (r3dOverlay) r3dOverlay.classList.add('open');
-  }, 950);
+    fx.playSfx('click');
+  }, 850);
 }
 
 function closeFull3DRepair() {
   r3dActive = false;
   r3dBuilding = null;
   if (r3dOverlay) r3dOverlay.classList.remove('open');
-  if (!isAnyModalOpen() && !isConfigLabOpen()) sim.setModalOpen(false);
+  if (!isAnyModalOpen() && !isConfigLabOpen() && !isNetTraceOSOpen()) sim.setModalOpen(false);
 }
 
 if (r3dCloseBtn) r3dCloseBtn.addEventListener('click', closeFull3DRepair);

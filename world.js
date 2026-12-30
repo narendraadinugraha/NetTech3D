@@ -5762,8 +5762,8 @@ export function createWorld(scene) {
     },
     {
       id: 'B3',
-      level: 3,
-      levelLabel: 'Level 3 • Lanjutan',
+      level: 4,
+      levelLabel: 'Level 4 • Menengah (STP)',
       name: 'Gedung Kantor Midtown (Upper East)',
       roomType: 'office',
       issueType: 'ip_conflict',
@@ -5774,8 +5774,8 @@ export function createWorld(scene) {
     },
     {
       id: 'B4',
-      level: 4,
-      levelLabel: 'Level 4 • Ahli',
+      level: 3,
+      levelLabel: 'Level 3 • Mudah-Menengah (DNS)',
       name: 'Klinik & Data Center Brooklyn (DUMBO)',
       roomType: 'clinic',
       issueType: 'wan_dns',
