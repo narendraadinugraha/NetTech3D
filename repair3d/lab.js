@@ -1,7 +1,8 @@
 // repair3d/lab.js — Full-Screen 3D Hands-On Repair Simulator (Lv1–Lv6 + Mountain BTS Pointing)
 import * as THREE from 'three';
 import { CASE_DATA, T568B_ORDER } from '../sim.js';
-import { openConfigLab, isConfigLabOpen } from '../config-lab.js';
+import { isConfigLabOpen } from '../config-lab.js';
+import { buildFull3DConsole } from './console3d.js';
 
 export function createRepair3DLab({ sim, fx, player, isAnyModalOpen }) {
 // ============================================================================
@@ -53,6 +54,7 @@ let r3dSfpState = null;
 let r3dSpliceState = null;
 let r3dLineCardState = null;
 let r3dBtsState = null;
+let r3dConsoleState = null;
 const r3dRaycaster = new THREE.Raycaster();
 const r3dMouse = new THREE.Vector2();
 
@@ -496,6 +498,7 @@ function updateFull3DRepair(dt, time) {
   if (r3dMode === 'fusion_splice' && r3dSpliceState) { updateFull3DFusionSplice(dt, time); return; }
   if (r3dMode === 'line_card' && r3dLineCardState) { updateFull3DLineCard(dt, time); return; }
   if (r3dMode === 'bts_pointing' && r3dBtsState) { updateFull3DBtsPointing(dt, time); return; }
+  if (r3dMode === 'console3d' && r3dConsoleState) { r3dConsoleState.update(dt, time); return; }
 
   // Gentle idle hover-bob on the active 3D tool so player intuitively sees the next physical step!
   const idleBob = Math.sin(time * 4.5) * 0.06;
@@ -564,25 +567,52 @@ function updateFull3DRepair(dt, time) {
 
 function handoffToConfigLab(building, hardwareWrongs) {
   setTimeout(() => {
-    r3dActive = false;
-    r3dBuilding = null;
-    if (r3dOverlay) r3dOverlay.classList.remove('open');
-    sim.setModalOpen(true);
-    openConfigLab(building, {
+    ensureFull3DRenderer();
+    r3dMode = 'console3d';
+    r3dBuilding = building;
+    r3dActive = true;
+    r3dApState = null;
+    r3dRackState = null;
+    r3dSfpState = null;
+    r3dSpliceState = null;
+    r3dLineCardState = null;
+    r3dBtsState = null;
+    if (r3dRefCard) r3dRefCard.visible = false;
+    if (r3dNextBtn) r3dNextBtn.style.display = 'none';
+    if (r3dRetryBtn) r3dRetryBtn.style.display = 'none';
+    if (r3dHintEl) r3dHintEl.style.display = 'none';
+
+    while (r3dGroup.children.length) r3dGroup.remove(r3dGroup.children[0]);
+    r3dClickables = [];
+
+    r3dYaw = 0.0;
+    r3dPitch = 0.62;
+    r3dCamTargetFocus.set(0, 0.45, 0.15);
+    r3dCamTargetDist = 7.6;
+
+    r3dConsoleState = buildFull3DConsole({
+      building,
+      group: r3dGroup,
+      clickables: r3dClickables,
+      setPrompt: (txt) => { if (r3dPromptEl) r3dPromptEl.textContent = txt; },
+      setSteps: (labels, activeIdx = 1) => {
+        if (!r3dStepsEl) return;
+        r3dStepsEl.innerHTML = labels.map((lb, idx) =>
+          `<span class="r3d-step ${idx < activeIdx ? 'done' : idx === activeIdx ? 'active' : ''}">${lb}</span>`
+        ).join('');
+      },
       playSfx: (k) => fx.playSfx(k),
       onPass: (b, cfgWrongs) => {
         const earned = sim.completeBuildingCase(b, hardwareWrongs + cfgWrongs);
-        sim.stats.toastMessage = `${b.name} ONLINE ✓ (+${earned} PTS — Hardware 3D + Konfigurasi Tuntas!)`;
+        sim.stats.toastMessage = `${b.name} ONLINE ✓ (+${earned} PTS — Full 3D Hardware + Konsol 3D Tuntas!)`;
         sim.stats.toastTimer = 3.8;
+        r3dConsoleState = null;
+        closeFull3DRepair();
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        sim.setModalOpen(false);
-      },
-      onCancel: () => {
-        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        if (!isAnyModalOpen()) sim.setModalOpen(false);
       },
     });
-  }, 1100);
+    if (r3dOverlay) r3dOverlay.classList.add('open');
+  }, 950);
 }
 
 function closeFull3DRepair() {
@@ -611,6 +641,8 @@ if (r3dHintBtn) {
       r3dHintEl.textContent = 'SOP Core Router The Bronx: 1) MATIKAN saklar Power merah dulu (Safety!), 2) Tarik Line Card berasap, 3) Pasang Line Card cadangan perak, 4) Nyalakan Power & klik Monitor Siaran!';
     } else if (r3dMode === 'bts_pointing') {
       r3dHintEl.textContent = 'Kalibrasi Microwave BTS: Gunakan tombol panah / W-A-S-D (atau klik tombol panah 3D) untuk mengarahkan laser hijau ke target Manhattan hingga sinyal >= 92%, lalu klik tombol KUNCI HIJAU!';
+    } else if (r3dMode === 'console3d' && r3dConsoleState) {
+      r3dHintEl.textContent = r3dConsoleState.hintText || 'Klik tombol 3D di meja kerja untuk menyelesaikan konfigurasi!';
     }
     r3dHintEl.style.display = r3dHintEl.style.display === 'block' ? 'none' : 'block';
   });
