@@ -1,0 +1,114 @@
+// auth.js — Supabase Auth (Email/Password + Google OAuth) without build step
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-sync.js';
+
+export const AUTH_SESSION_KEY = 'nettech_auth_session_v1';
+const LMS_KEY = 'nettech_lms_state_v1';
+
+export function getAuthSession() {
+  try {
+    const raw = localStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (!s || !s.access_token || !s.user) return null;
+    return s;
+  } catch { return null; }
+}
+
+export function saveAuthSession(session) {
+  try {
+    localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+    // Also auto-fill LMS profile name/email so dashboard & certificate update right away
+    const rawLms = localStorage.getItem(LMS_KEY);
+    const lms = rawLms ? JSON.parse(rawLms) : { profile: {} };
+    const meta = session.user?.user_metadata || {};
+    const displayName = meta.full_name || meta.name || session.user?.email?.split('@')[0] || 'Teknisi TKJ';
+    lms.profile = {
+      name: displayName,
+      className: meta.kelas || lms.profile?.className || 'XII TKJ 1',
+      nis: meta.nis || lms.profile?.nis || (session.user?.id || '').slice(0, 8),
+      school: meta.sekolah || lms.profile?.school || 'SMK Teknologi Jaringan',
+      email: session.user?.email || '',
+    };
+    localStorage.setItem(LMS_KEY, JSON.stringify(lms));
+  } catch {}
+}
+
+export function clearAuthSession() {
+  try { localStorage.removeItem(AUTH_SESSION_KEY); } catch {}
+}
+
+/**
+ * Parse OAuth hash tokens returned by Supabase after Google Sign-In redirect.
+ */
+export async function consumeOAuthCallback() {
+  const hash = window.location.hash;
+  if (!hash || !hash.includes('access_token=')) return null;
+  const params = new URLSearchParams(hash.slice(1));
+  const access_token = params.get('access_token');
+  const refresh_token = params.get('refresh_token') || '';
+  if (!access_token) return null;
+
+  try {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${access_token}`,
+      },
+    });
+    if (!res.ok) return null;
+    const user = await res.json();
+    const session = { access_token, refresh_token, user, provider: 'google' };
+    saveAuthSession(session);
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+    return session;
+  } catch { return null; }
+}
+
+/**
+ * Start Google OAuth login/verification flow via Supabase Auth.
+ */
+export function signInWithGoogle() {
+  const redirectTo = encodeURIComponent(window.location.origin + window.location.pathname.replace(/[^/]*$/, 'auth.html'));
+  window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+}
+
+export async function signInWithEmail(email, password) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_ANON_KEY,
+    },
+    body: JSON.stringify({ email, password }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    return { ok: false, error: data.error_description || data.msg || data.message || 'Email atau password salah.' };
+  }
+  saveAuthSession({ access_token: data.access_token, refresh_token: data.refresh_token || '', user: data.user, provider: 'email' });
+  return { ok: true, user: data.user };
+}
+
+export async function signUpWithEmail({ email, password, fullName, kelas, nis }) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/signup`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_ANON_KEY,
+    },
+    body: JSON.stringify({
+      email,
+      password,
+      data: { full_name: fullName, kelas, nis },
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    return { ok: false, error: data.error_description || data.msg || data.message || 'Gagal mendaftarkan akun.' };
+  }
+  if (data.access_token && data.user) {
+    saveAuthSession({ access_token: data.access_token, refresh_token: data.refresh_token || '', user: data.user, provider: 'email' });
+    return { ok: true, needsVerify: false, user: data.user };
+  }
+  return { ok: true, needsVerify: true, user: data.user || data };
+}

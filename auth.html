@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masuk &amp; Daftar · NETTECH 3D TKJ</title>
+<meta name="theme-color" content="#07080b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 7l-6 20h12L16 7z' fill='none' stroke='%2338bdf8' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12 18h8M10.5 23h11' stroke='%2338bdf8' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='6' r='2.6' fill='%23facc15'/%3E%3Cpath d='M9.5 10.5a9 9 0 0 1 0-7M22.5 10.5a9 9 0 0 0 0-7' fill='none' stroke='%230ea5e9' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lumen/css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+  .auth-shell {
+    position: relative;
+    z-index: 2;
+    min-height: 100svh;
+    display: grid;
+    grid-template-columns: 1.08fr 0.92fr;
+    align-items: center;
+    gap: clamp(28px, 5vw, 72px);
+    width: min(1140px, 100% - 36px);
+    margin: 0 auto;
+    padding: 96px 0 40px;
+  }
+  .auth-visual {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+  .auth-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--accent-2);
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .auth-kicker i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 10px var(--accent-gold); }
+  .auth-visual h1 {
+    font-family: var(--display);
+    font-size: clamp(34px, 4.4vw, 56px);
+    font-weight: 700;
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+  }
+  .auth-visual h1 span { color: var(--accent-2); }
+  .auth-visual p { color: var(--fg-60); font-size: 15px; max-width: 46ch; line-height: 1.65; }
+  .auth-shot {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--line-2);
+    aspect-ratio: 16/9;
+    background: var(--bg-1);
+    position: relative;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65);
+  }
+  .auth-shot img { width: 100%; height: 100%; object-fit: cover; }
+  .auth-shot-cap {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgb(7 8 11 / 0.8);
+    border: 1px solid rgb(56 189 248 / 0.35);
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--fg);
+  }
+
+  .auth-panel {
+    background: rgb(10 12 18 / 0.84);
+    border: 1px solid var(--line-2);
+    border-radius: 16px;
+    padding: 28px 30px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72);
+  }
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 4px;
+    background: var(--bg-0);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin-bottom: 20px;
+  }
+  .auth-tab {
+    padding: 9px 12px;
+    border-radius: 7px;
+    font-family: var(--display);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg-60);
+    transition: background 0.2s, color 0.2s;
+  }
+  .auth-tab.active { background: var(--accent); color: #031522; }
+
+  .btn-google {
+    width: 100%;
+    height: 46px;
+    border-radius: 10px;
+    background: #f8fafc;
+    color: #0f172a;
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.15s, filter 0.15s;
+    margin-bottom: 16px;
+  }
+  .btn-google:hover { filter: brightness(0.95); transform: translateY(-1px); }
+  .btn-google svg { width: 18px; height: 18px; }
+
+  .auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--fg-50);
+    margin: 6px 0 16px;
+  }
+  .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  .auth-form { display: flex; flex-direction: column; gap: 13px; }
+  .auth-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .auth-field label { display: block; font-size: 12px; color: var(--fg-60); margin-bottom: 5px; }
+  .auth-field input {
+    width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--line-2);
+    background: var(--bg-0);
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 14px;
+  }
+  .auth-field input:focus { outline: none; border-color: var(--accent); }
+  .auth-submit { width: 100%; margin-top: 6px; height: 46px; }
+
+  .auth-msg {
+    display: none;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .auth-msg.err { display: block; background: rgb(239 68 68 / 0.14); border: 1px solid rgb(239 68 68 / 0.45); color: #fca5a5; }
+  .auth-msg.ok { display: block; background: rgb(69 212 131 / 0.14); border: 1px solid rgb(69 212 131 / 0.45); color: #86efac; }
+
+  .auth-logged {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    text-align: center;
+  }
+  .auth-avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgb(14 165 233 / 0.2);
+    border: 2px solid var(--accent-2);
+    display: grid;
+    place-items: center;
+    margin: 0 auto;
+    font-family: var(--display);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent-2);
+  }
+  @media (max-width: 900px) {
+    .auth-shell { grid-template-columns: 1fr; padding-top: 88px; }
+    .auth-visual { display: none; }
+    .auth-row-2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="gl-ready">
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav scrolled">
+  <a href="./index.html" class="brand" aria-label="NETTECH 3D Home">
+    <svg class="brand-mark" viewBox="0 0 32 32" fill="none">
+      <path d="M16 8 10 27h12L16 8Z" stroke="url(#ntMark)" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M12.2 19h7.6M10.8 23.5h10.4" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M10.2 11.2a8.2 8.2 0 0 1 0-6.8M21.8 11.2a8.2 8.2 0 0 0 0-6.8" stroke="#0ea5e9" stroke-width="1.7" stroke-linecap="round"/>
+      <circle cx="16" cy="6.5" r="2.6" fill="#facc15"/>
+      <defs><linearGradient id="ntMark" x1="10" y1="6" x2="22" y2="27"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#0284c7"/></linearGradient></defs>
+    </svg>
+    NETTECH 3D
+  </a>
+  <div class="nav-cta">
+    <a href="./index.html" class="link">← Kembali ke LMS</a>
+    <a href="./game.html" class="btn btn-primary btn-sm">Masuk Lab 3D</a>
+  </div>
+</header>
+
+<main class="auth-shell">
+  <section class="auth-visual">
+    <span class="auth-kicker"><i></i>AKUN TEKNISI TKJ · SUPABASE CLOUD</span>
+    <h1>Simpan progres &amp; nilai <span>secara otomatis.</span></h1>
+    <p>Masuk dengan akun Google terverifikasi atau Email agar skor Pre-Test, Post-Test, materi selesai, dan pencapaian Simulator Kota New York 3D selalu tersinkron ke rapor guru.</p>
+    <div class="auth-shot">
+      <img src="lumen/img/shot-nyc.jpg" alt="Simulator Teknisi Jaringan 3D New York City">
+      <span class="auth-shot-cap">OPEN-WORLD NYC · 6 GEDUNG + 2 BTS GUNUNG</span>
+    </div>
+  </section>
+
+  <section class="auth-panel" id="auth-panel">
+    <div id="auth-form-view">
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tab-login">Masuk</button>
+        <button type="button" class="auth-tab" id="tab-register">Daftar Akun</button>
+      </div>
+
+      <button type="button" class="btn-google" id="btn-google">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.6 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/>
+          <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>
+          <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>
+          <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/>
+        </svg>
+        Lanjutkan / Verifikasi dengan Google
+      </button>
+
+      <div class="auth-divider">ATAU GUNAKAN EMAIL</div>
+
+      <form class="auth-form" id="form-login">
+        <div class="auth-field"><label for="login-email">Email Siswa / Guru</label><input id="login-email" type="email" placeholder="nama@sekolah.sch.id" required></div>
+        <div class="auth-field"><label for="login-pass">Password</label><input id="login-pass" type="password" placeholder="••••••••" required></div>
+        <button type="submit" class="btn btn-primary auth-submit">Masuk ke Dashboard LMS</button>
+      </form>
+
+      <form class="auth-form" id="form-register" style="display:none">
+        <div class="auth-field"><label for="reg-name">Nama Lengkap</label><input id="reg-name" type="text" placeholder="Contoh: Budi Santoso" required></div>
+        <div class="auth-row-2">
+          <div class="auth-field"><label for="reg-class">Kelas / Jurusan</label><input id="reg-class" type="text" placeholder="XII TKJ 1" required></div>
+          <div class="auth-field"><label for="reg-nis">NIS / ID</label><input id="reg-nis" type="text" placeholder="20260123" required></div>
+        </div>
+        <div class="auth-field"><label for="reg-email">Email Aktif</label><input id="reg-email" type="email" placeholder="nama@sekolah.sch.id" required></div>
+        <div class="auth-field"><label for="reg-pass">Password (min. 6 karakter)</label><input id="reg-pass" type="password" minlength="6" placeholder="Minimal 6 karakter" required></div>
+        <button type="submit" class="btn btn-primary auth-submit">Buat Akun Teknisi</button>
+      </form>
+
+      <div class="auth-msg" id="auth-msg"></div>
+    </div>
+
+    <div class="auth-logged" id="auth-logged-view" style="display:none">
+      <div class="auth-avatar" id="logged-avatar">T</div>
+      <div>
+        <div class="auth-kicker" style="justify-content:center;margin-bottom:6px"><i></i>AKUN TERVERIFIKASI</div>
+        <div style="font-family:var(--display);font-size:22px;font-weight:700" id="logged-name">Teknisi TKJ</div>
+        <div style="font-family:var(--mono);font-size:12px;color:var(--fg-50);margin-top:4px" id="logged-email">—</div>
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px">
+        <a href="./index.html" class="btn btn-primary btn-sm">Buka Dashboard LMS</a>
+        <a href="./game.html" class="btn btn-ghost btn-sm">Masuk Lab 3D</a>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-logout">Keluar</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="lumen/js/scene.js"></script>
+<script type="module">
+  import { getAuthSession, clearAuthSession, consumeOAuthCallback, signInWithGoogle, signInWithEmail, signUpWithEmail } from './auth.js';
+
+  const tabLogin = document.getElementById('tab-login');
+  const tabReg = document.getElementById('tab-register');
+  const formLogin = document.getElementById('form-login');
+  const formReg = document.getElementById('form-register');
+  const msgEl = document.getElementById('auth-msg');
+  const formView = document.getElementById('auth-form-view');
+  const loggedView = document.getElementById('auth-logged-view');
+
+  const showMsg = (txt, ok = false) => {
+    msgEl.className = 'auth-msg ' + (ok ? 'ok' : 'err');
+    msgEl.textContent = txt;
+  };
+
+  const renderSession = (session) => {
+    if (!session) {
+      formView.style.display = '';
+      loggedView.style.display = 'none';
+      return;
+    }
+    const meta = session.user?.user_metadata || {};
+    const name = meta.full_name || meta.name || session.user?.email?.split('@')[0] || 'Teknisi TKJ';
+    document.getElementById('logged-avatar').textContent = name.charAt(0).toUpperCase();
+    document.getElementById('logged-name').textContent = name;
+    document.getElementById('logged-email').textContent = session.user?.email || '';
+    formView.style.display = 'none';
+    loggedView.style.display = 'flex';
+  };
+
+  tabLogin.addEventListener('click', () => {
+    tabLogin.classList.add('active'); tabReg.classList.remove('active');
+    formLogin.style.display = ''; formReg.style.display = 'none'; msgEl.className = 'auth-msg';
+  });
+  tabReg.addEventListener('click', () => {
+    tabReg.classList.add('active'); tabLogin.classList.remove('active');
+    formReg.style.display = ''; formLogin.style.display = 'none'; msgEl.className = 'auth-msg';
+  });
+
+  document.getElementById('btn-google').addEventListener('click', () => {
+    showMsg('Mengalihkan ke halaman verifikasi Google...', true);
+    signInWithGoogle();
+  });
+
+  formLogin.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const res = await signInWithEmail(
+      document.getElementById('login-email').value.trim(),
+      document.getElementById('login-pass').value
+    );
+    if (!res.ok) return showMsg(res.error);
+    showMsg('Login berhasil! Mengarahkan ke Dashboard LMS...', true);
+    renderSession(getAuthSession());
+    setTimeout(() => { window.location.href = './index.html'; }, 800);
+  });
+
+  formReg.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const res = await signUpWithEmail({
+      fullName: document.getElementById('reg-name').value.trim(),
+      kelas: document.getElementById('reg-class').value.trim(),
+      nis: document.getElementById('reg-nis').value.trim(),
+      email: document.getElementById('reg-email').value.trim(),
+      password: document.getElementById('reg-pass').value,
+    });
+    if (!res.ok) return showMsg(res.error);
+    if (res.needsVerify) {
+      showMsg('Akun berhasil dibuat! Cek inbox email Anda untuk link verifikasi sebelum login.', true);
+    } else {
+      showMsg('Pendaftaran berhasil! Akun siap digunakan.', true);
+      renderSession(getAuthSession());
+      setTimeout(() => { window.location.href = './index.html'; }, 900);
+    }
+  });
+
+  document.getElementById('btn-logout').addEventListener('click', () => {
+    clearAuthSession();
+    renderSession(null);
+    showMsg('Anda telah keluar dari akun.', true);
+  });
+
+  (async () => {
+    const cb = await consumeOAuthCallback();
+    renderSession(cb || getAuthSession());
+  })();
+</script>
+</body>
+</html>

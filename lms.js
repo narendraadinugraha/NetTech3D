@@ -1,5 +1,6 @@
 // lms.js — Interactive TKJ LMS Controller integrated with Lumen Studio UI & 3D NYC Game Sync
 import { syncStudentToCloud } from './supabase-sync.js';
+import { getAuthSession } from './auth.js';
 
 const LMS_KEY = 'nettech_lms_state_v1';
 const GAME_SAVE_KEY = 'nettech_nyc_save_v1';
@@ -452,7 +453,8 @@ function renderAll() {
   const setText = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   const setHtml = (id, v) => { const el = document.getElementById(id); if (el) el.innerHTML = v; };
 
-  setText('nav-student-name', `${p.name} · ${p.className}`);
+  const authSess = getAuthSession();
+  setText('nav-student-name', authSess ? `${p.name} ✓` : 'Masuk / Daftar');
   setText('console-student', p.name);
   setText('console-rank', g.rank);
   setHtml('hero-score', `${g.score}<small> PTS</small>`);
