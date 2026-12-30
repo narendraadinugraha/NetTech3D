@@ -17,8 +17,9 @@ create table if not exists public.students (
   updated_at timestamptz default now()
 );
 
--- Enable Row Level Security (RLS)
+-- Enable Row Level Security (RLS) & Grant access for publishable/anon key
 alter table public.students enable row level security;
+grant select, insert, update on public.students to anon;
 
 -- Policy untuk praktikum kelas (siswa bisa simpan/update progres sendiri via NIS & guru bisa rekap semua)
 drop policy if exists "Allow public read students" on public.students;

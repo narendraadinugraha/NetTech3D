@@ -21,7 +21,6 @@ export async function syncStudentToCloud(payload) {
       headers: {
         'Content-Type': 'application/json',
         apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         Prefer: 'resolution=merge-duplicates,return=minimal',
       },
       body: JSON.stringify({
@@ -53,7 +52,6 @@ export async function fetchAllStudents() {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/students?select=*&order=game_score.desc`, {
       headers: {
         apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       },
     });
     if (!res.ok) return [];
