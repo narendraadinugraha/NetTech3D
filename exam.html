@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ujian Kompetensi TKJ · NETTECH 3D</title>
+<title>Ujian Kompetensi TKJ · NetTraceHero</title>
 <meta name="theme-color" content="#07080b">
 <script>
   try {
-    var _s = JSON.parse(localStorage.getItem('nettech_auth_session_v1') || 'null');
+    var _s = JSON.parse(localStorage.getItem('NetTraceHero_auth_session_v1') || 'null');
     if (!_s || !_s.access_token || !_s.user) {
       window.location.replace('./auth.html' + window.location.search + window.location.hash);
     }
@@ -112,7 +112,7 @@
       <circle cx="16" cy="2.6" r="1.8" fill="#38bdf8"/><circle cx="27.4" cy="9.2" r="1.8" fill="#38bdf8"/><circle cx="4.6" cy="9.2" r="1.8" fill="#38bdf8"/>
       <circle cx="16" cy="16" r="3.4" fill="#facc15"/>
     </svg>
-    NETTECH 3D
+    NetTraceHero
   </a>
   <div class="nav-cta">
     <a href="./index.html#evaluasi" class="link">← Kembali ke LMS</a>
@@ -139,8 +139,8 @@
 <script type="module">
   import { syncStudentToCloud } from './supabase-sync.js';
 
-  const LMS_KEY = 'nettech_lms_state_v1';
-  const GAME_SAVE_KEY = 'nettech_nyc_save_v1';
+  const LMS_KEY = 'NetTraceHero_lms_state_v1';
+  const GAME_SAVE_KEY = 'NetTraceHero_nyc_save_v1';
   const params = new URLSearchParams(window.location.search);
   const mode = params.get('mode') === 'post' ? 'post' : 'pre';
 

@@ -1,4 +1,4 @@
--- NETTECH 3D TKJ LMS — Supabase PostgreSQL Schema
+-- NetTraceHero TKJ LMS — Supabase PostgreSQL Schema
 -- Jalankan SQL ini di: Supabase Dashboard -> SQL Editor -> New Query -> Run
 
 create table if not exists public.students (

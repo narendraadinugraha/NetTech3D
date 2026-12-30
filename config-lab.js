@@ -527,7 +527,7 @@ export function openConfigLab(building, opts = {}) {
     mainHtml = `
       <div class="dev-header"><strong>Catalyst 24G Managed Switch</strong><span id="cfg-stp-st" style="color:#ef4444">STP: DISABLED</span></div>
       <div class="rack-plate">
-        <div class="rack-meta"><span>NETTECH SG-2400X · KLIK PORT 8 MERAH UNTUK ISOLASI / AKTIFKAN STP</span><span>PWR ● · LOOP ▲</span></div>
+        <div class="rack-meta"><span>NetTraceHero SG-2400X · KLIK PORT 8 MERAH UNTUK ISOLASI / AKTIFKAN STP</span><span>PWR ● · LOOP ▲</span></div>
         <div class="rj45-bank">${portsHtml}</div>
       </div>
       <div class="storm-bar">
@@ -637,7 +637,7 @@ export function openConfigLab(building, opts = {}) {
   el.innerHTML = `
     <div class="cfglab-shell">
       <div class="cfglab-topbar">
-        <span class="cfglab-brand"><i></i>NETTECH CONSOLE</span>
+        <span class="cfglab-brand"><i></i>NetTraceHero Console</span>
         <span>${deviceTitle}</span>
         <span>ETH0 · 1000 Mbps</span>
       </div>
