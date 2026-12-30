@@ -140,15 +140,15 @@ section{position:relative}
 .hero::after{content:"";position:absolute;left:50%;top:-30%;width:120%;height:70%;translate:-50% 0;pointer-events:none;
   background:radial-gradient(closest-side,rgb(255 255 255/.06),transparent)}
 .hero-inner{position:relative;z-index:2}
-.hero-copy{max-width:min(660px,58%)}
+.hero-copy{max-width:min(760px,64%)}
 .launch{display:inline-flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border-radius:999px;font-size:13px;color:var(--fg-80);
   background:rgb(255 255 255/.04);border:1px solid var(--line-2);transition:border-color .3s,background .3s}
 .launch:hover{border-color:rgb(56 189 248/.48);background:rgb(14 165 233/.08)}
 .launch b{font-weight:600;padding:3px 9px;border-radius:999px;color:#111827;background:linear-gradient(180deg,#fde047,#eab308)}
 .launch svg{width:14px;height:14px;opacity:.6;transition:transform .3s var(--ease)}
 .launch:hover svg{transform:translateX(3px)}
-.hero h1{font-size:clamp(50px,6.9vw,106px);margin:26px 0 22px}
-.hero h1 em{color:var(--fg-60);padding-right:.06em}
+.hero h1{font-size:clamp(44px,5.8vw,88px);margin:26px 0 22px}
+.hero h1 em{color:var(--fg-60);padding-right:.12em}
 .hero .lead{margin-bottom:34px}
 .hero-ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .proof{display:flex;align-items:center;gap:14px;margin-left:14px;font-size:13px;line-height:1.35;color:var(--fg-60)}
@@ -533,7 +533,7 @@ section{position:relative}
 .legal{display:flex;justify-content:space-between;gap:16px;padding:22px 0;border-top:1px solid var(--line);font-size:13px;color:var(--fg-30)}
 
 /* SplitText line masks: room for descenders and italic overhang */
-[data-split]>div,.hero h1>div{padding:0 .08em .12em 0;margin:0 -.08em -.12em 0}
+[data-split]>div,.hero h1>div{padding:0 .26em .16em 0;margin:0 -.26em -.16em 0}
 /* ============ Template credit badge (remove freely) ============ */
 .legal .credit a{color:var(--fg-60);transition:color .2s}.legal .credit a:hover{color:var(--accent-2)}
 /* Floating template credit pill revealed after 2.6s unless dismissed in sessionStorage */
