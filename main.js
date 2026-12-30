@@ -1559,5 +1559,6 @@ const repairLab = createRepair3DLab({
 
 const mobileControls = initMobileControls({
   sim,
+  player,
   isRepair3DActive: () => repairLab.isActive(),
 });

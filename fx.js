@@ -27,6 +27,8 @@ export function createFX(scene) {
   let audioCtx = null;
   let audioMuted = false;
   let engineOsc = null;
+  let engineSubOsc = null;
+  let engineFilter = null;
   let engineGain = null;
 
   function ensureAudio() {
@@ -76,8 +78,29 @@ export function createFX(scene) {
       setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.08), 110);
       setTimeout(() => playTone(783.99, 0.24, 'triangle', 0.09), 220);
     } else if (name === 'horn') {
-      playTone(392, 0.26, 'sawtooth', 0.055);
-      playTone(493.88, 0.26, 'sawtooth', 0.055);
+      // Realistic Dual-Tone NYC Service Van Horn (F4 + A4 + warm lowpass brass resonance)
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const hornFilter = ctx.createBiquadFilter();
+      hornFilter.type = 'bandpass';
+      hornFilter.frequency.setValueAtTime(1050, now);
+      hornFilter.Q.value = 0.7;
+      const hGain = ctx.createGain();
+      hGain.gain.setValueAtTime(0.0001, now);
+      hGain.gain.linearRampToValueAtTime(0.24, now + 0.02);
+      hGain.gain.setValueAtTime(0.22, now + 0.24);
+      hGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+      hornFilter.connect(hGain);
+      hGain.connect(ctx.destination);
+      for (const freq of [349.23, 440.0, 698.46]) {
+        const o = ctx.createOscillator();
+        o.type = freq > 500 ? 'triangle' : 'sawtooth';
+        o.frequency.setValueAtTime(freq, now);
+        o.connect(hornFilter);
+        o.start(now);
+        o.stop(now + 0.36);
+      }
     }
   }
 
@@ -240,23 +263,34 @@ export function createFX(scene) {
     if (!ctx) return;
     if (!engineOsc) {
       engineOsc = ctx.createOscillator();
-      const filter = ctx.createBiquadFilter();
+      engineSubOsc = ctx.createOscillator();
+      engineFilter = ctx.createBiquadFilter();
       engineGain = ctx.createGain();
       engineOsc.type = 'sawtooth';
-      engineOsc.frequency.value = 55;
-      filter.type = 'lowpass';
-      filter.frequency.value = 210;
+      engineOsc.frequency.value = 62;
+      engineSubOsc.type = 'triangle';
+      engineSubOsc.frequency.value = 31;
+      engineFilter.type = 'lowpass';
+      engineFilter.frequency.value = 240;
+      engineFilter.Q.value = 1.4;
       engineGain.gain.value = 0.0001;
-      engineOsc.connect(filter);
-      filter.connect(engineGain);
+      engineOsc.connect(engineFilter);
+      engineSubOsc.connect(engineFilter);
+      engineFilter.connect(engineGain);
       engineGain.connect(ctx.destination);
       engineOsc.start();
+      engineSubOsc.start();
     }
-    const norm = Math.min(1, speedAbs / 32);
-    const targetFreq = 52 + norm * 95;
-    const targetVol = 0.018 + norm * 0.032;
-    engineOsc.frequency.setTargetAtTime(targetFreq, ctx.currentTime, 0.06);
-    engineGain.gain.setTargetAtTime(targetVol, ctx.currentTime, 0.08);
+    const norm = Math.min(1, speedAbs / 30);
+    // Simulated 4-speed gear shift RPM cadence for authentic van driving feel
+    const gearPos = (norm * 3.4) % 1;
+    const targetFreq = 58 + norm * 78 + gearPos * 32;
+    const targetFilter = 220 + norm * 620 + gearPos * 140;
+    const targetVol = 0.085 + norm * 0.11;
+    engineOsc.frequency.setTargetAtTime(targetFreq, ctx.currentTime, 0.05);
+    engineSubOsc.frequency.setTargetAtTime(targetFreq * 0.5, ctx.currentTime, 0.05);
+    engineFilter.frequency.setTargetAtTime(targetFilter, ctx.currentTime, 0.06);
+    engineGain.gain.setTargetAtTime(targetVol, ctx.currentTime, 0.07);
   }
 
   function toggleMute() {

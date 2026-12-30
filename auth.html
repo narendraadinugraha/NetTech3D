@@ -425,12 +425,14 @@
       return;
     }
     const meta = session.user?.user_metadata || {};
-    const name = meta.full_name || meta.name || session.user?.email?.split('@')[0] || 'Teknisi TKJ';
+    let savedName = '';
+    try { savedName = JSON.parse(localStorage.getItem(LMS_KEY) || '{}').profile?.name || ''; } catch {}
+    const name = savedName || meta.full_name || meta.name || session.user?.email?.split('@')[0] || 'Teknisi TKJ';
     if (needsOnboarding(session)) {
       formView.style.display = 'none';
       loggedView.style.display = 'none';
       onboardView.style.display = '';
-      document.getElementById('ob-name').value = name;
+      document.getElementById('ob-name').value = meta.full_name || meta.name || name;
       return;
     }
     document.getElementById('logged-avatar').textContent = name.charAt(0).toUpperCase();
@@ -457,6 +459,10 @@
       lms.profile = { name, className, nis, school, email: sess.user?.email || '' };
       localStorage.setItem(LMS_KEY, JSON.stringify(lms));
       localStorage.setItem(ONBOARD_KEY, sess.user?.id || sess.user?.email || 'done');
+      const gRaw = localStorage.getItem('nettech_nyc_save_v1');
+      const g = gRaw ? JSON.parse(gRaw) : {};
+      const sc = Number(g.score) || 0;
+      const rank = sc >= 4500 ? 'NYC NOC Chief' : sc >= 2500 ? 'Senior NetEng' : sc >= 1100 ? 'Field Specialist' : sc >= 400 ? 'Junior Tech' : 'Intern Tech';
       await syncStudentToCloud({
         nis,
         nama: name,
@@ -465,10 +471,10 @@
         pre_test_score: lms.preTest ? lms.preTest.score : null,
         post_test_score: lms.postTest ? lms.postTest.score : null,
         completed_modules: lms.completedModules || [],
-        game_score: 0,
-        repaired_count: 0,
-        rank: 'Intern Tech',
-        upgrades: {},
+        game_score: sc,
+        repaired_count: Number(g.repairedCount) || 0,
+        rank,
+        upgrades: g.upgrades || {},
       });
     } catch {}
     smoothEnterWeb('Identitas tersimpan! Membuka Dashboard...');
@@ -524,6 +530,10 @@
 
   document.getElementById('btn-logout').addEventListener('click', () => {
     clearAuthSession();
+    formLogin.reset();
+    formReg.reset();
+    if (formOnboard) formOnboard.reset();
+    msgEl.className = 'auth-msg';
     renderSession(null);
     showMsg('Anda telah keluar dari akun.', true);
   });

@@ -3397,8 +3397,8 @@ export function createWorld(scene) {
     const h1 = (nz > -100 && nz < 40) ? 24 + fbm2D(-282 * 0.02, nz * 0.02) * 26 : 12 + rand() * 14;
     addVariedBuilding(-282, nz, 26, h1, 26, Math.floor(rand() * 6), st1);
 
-    // West of Ave -312 -> center -342
-    addSidewalk(-342, nz, 36, 44);
+    // West of Ave -312 -> center -342 (44m wide so Ave -312 matches standard 16m width & lamps sit on sidewalk!)
+    addSidewalk(-342, nz, 44, 44);
     const st2 = njStyles[Math.floor(noise2D(-342 * 0.04, nz * 0.04) * njStyles.length)];
     addVariedBuilding(-342, nz, 22, 12 + rand() * 16, 26, Math.floor(rand() * 6), st2);
   }
