@@ -38,14 +38,23 @@ export function clearAuthSession() {
 }
 
 /**
- * Parse OAuth hash tokens returned by Supabase after Google Sign-In redirect.
+ * Parse OAuth callback returned by Supabase after Google Sign-In redirect.
+ * Supports Implicit (#access_token=...) and surfaces any OAuth error clearly.
  */
 export async function consumeOAuthCallback() {
-  const hash = window.location.hash;
-  if (!hash || !hash.includes('access_token=')) return null;
-  const params = new URLSearchParams(hash.slice(1));
-  const access_token = params.get('access_token');
-  const refresh_token = params.get('refresh_token') || '';
+  const hashStr = window.location.hash ? window.location.hash.slice(1) : '';
+  const searchStr = window.location.search ? window.location.search.slice(1) : '';
+  const hashParams = new URLSearchParams(hashStr);
+  const queryParams = new URLSearchParams(searchStr);
+
+  const errDesc = hashParams.get('error_description') || queryParams.get('error_description') || hashParams.get('error') || queryParams.get('error');
+  if (errDesc) {
+    history.replaceState(null, '', window.location.pathname);
+    return { error: decodeURIComponent(errDesc.replace(/\+/g, ' ')) };
+  }
+
+  const access_token = hashParams.get('access_token');
+  const refresh_token = hashParams.get('refresh_token') || '';
   if (!access_token) return null;
 
   try {
@@ -55,20 +64,22 @@ export async function consumeOAuthCallback() {
         Authorization: `Bearer ${access_token}`,
       },
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { error: 'Gagal memverifikasi sesi Google dari Supabase.' };
     const user = await res.json();
     const session = { access_token, refresh_token, user, provider: 'google' };
     saveAuthSession(session);
-    history.replaceState(null, '', window.location.pathname + window.location.search);
+    history.replaceState(null, '', window.location.pathname);
     return session;
-  } catch { return null; }
+  } catch {
+    return { error: 'Koneksi ke Supabase terputus saat verifikasi Google.' };
+  }
 }
 
 /**
- * Start Google OAuth login/verification flow via Supabase Auth.
+ * Start Google OAuth login/verification flow via Supabase Auth (Implicit flow).
  */
 export function signInWithGoogle() {
-  const redirectTo = encodeURIComponent(window.location.origin + window.location.pathname.replace(/[^/]*$/, 'auth.html'));
+  const redirectTo = encodeURIComponent(window.location.origin + '/auth.html');
   window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
 }
 

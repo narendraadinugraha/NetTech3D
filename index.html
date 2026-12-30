@@ -15,9 +15,9 @@
   try {
     var _s = JSON.parse(localStorage.getItem('nettech_auth_session_v1') || 'null');
     if (!_s || !_s.access_token || !_s.user) {
-      window.location.replace('./auth.html');
+      window.location.replace('./auth.html' + window.location.search + window.location.hash);
     }
-  } catch (e) { window.location.replace('./auth.html'); }
+  } catch (e) { window.location.replace('./auth.html' + window.location.search + window.location.hash); }
 </script>
 <script>document.documentElement.classList.add('js')</script>
 <script type="importmap">

@@ -448,15 +448,18 @@
     const startIntro = () => window.LUMEN && window.LUMEN.intro && window.LUMEN.intro();
     window.LUMEN ? startIntro() : window.addEventListener('lumen:ready', startIntro, { once: true });
 
-    // If returning from Google OAuth, show smooth overlay and enter web without flickering!
-    if (window.location.hash && window.location.hash.includes('access_token=')) {
+    // If returning from Google OAuth (token or error), handle smoothly without flickering!
+    const hasHashToken = window.location.hash && (window.location.hash.includes('access_token=') || window.location.hash.includes('error'));
+    const hasQueryErr = window.location.search && window.location.search.includes('error');
+    if (hasHashToken || hasQueryErr) {
       showTransition('Verifikasi Google berhasil! Membuka LMS...');
       const cb = await consumeOAuthCallback();
-      if (cb) {
+      if (cb && cb.access_token) {
         smoothEnterWeb('Selamat datang! Membuka Dashboard...');
         return;
       }
       hideTransition();
+      if (cb && cb.error) showMsg(cb.error);
     }
     renderSession(getAuthSession());
   })();
