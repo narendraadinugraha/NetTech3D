@@ -394,7 +394,7 @@ function finishQuiz() {
         <div style="font-size:22px;font-weight:500">Skor Anda: ${score}/100 (${correct}/${questions.length} benar)</div>
         ${delta}
       </div>
-      <a href="./game.html" class="btn btn-primary btn-sm">Lanjut Praktik Lab 3D →</a>
+      ${kind === 'pre' ? '<a href="./game.html" class="btn btn-primary btn-sm">Lanjut Praktik Lab 3D →</a>' : '<a href="#rapor" class="btn btn-primary btn-sm">Lihat Rapor &amp; Sertifikat</a>'}
     </div>
     ${questions.map((q, i) => {
       const ok = answers[i] === q.ans;

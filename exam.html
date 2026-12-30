@@ -116,7 +116,6 @@
   </a>
   <div class="nav-cta">
     <a href="./index.html#evaluasi" class="link">← Kembali ke LMS</a>
-    <a href="./game.html" class="btn btn-primary btn-sm">Masuk Lab 3D</a>
   </div>
 </header>
 
@@ -274,8 +273,8 @@
         <div style="font-size:14px;color:var(--fg-60);margin-top:6px">${correct} dari ${questions.length} soal benar</div>
         ${delta}
         <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
-          <a href="./index.html#rapor" class="btn btn-ghost btn-sm">Lihat Rapor &amp; Sertifikat</a>
-          <a href="./game.html" class="btn btn-primary btn-sm">Lanjut Praktik Lab 3D →</a>
+          <a href="./index.html#rapor" class="btn btn-primary btn-sm">Lihat Rapor &amp; Sertifikat</a>
+          ${mode === 'pre' ? '<a href="./game.html" class="btn btn-ghost btn-sm">Lanjut Praktik Lab 3D →</a>' : ''}
         </div>
       </div>
       ${questions.map((q, i) => {
