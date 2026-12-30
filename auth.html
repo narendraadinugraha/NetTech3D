@@ -342,6 +342,24 @@
         <button type="button" class="btn btn-ghost btn-sm" id="btn-logout">Keluar</button>
       </div>
     </div>
+
+    <div id="auth-onboard-view" style="display:none">
+      <div style="margin-bottom:16px">
+        <div class="auth-kicker" style="margin-bottom:6px"><i></i>LANGKAH TERAKHIR · LOGIN PERTAMA</div>
+        <div style="font-family:var(--display);font-size:22px;font-weight:700;margin-bottom:4px">Lengkapi Identitas Siswa</div>
+        <p style="font-size:13px;color:var(--fg-60);line-height:1.5">Data ini dipakai otomatis untuk rapor, ekspor CSV guru, dan Sertifikat Kompetensi TKJ Anda.</p>
+      </div>
+      <form class="auth-form" id="form-onboard">
+        <div class="auth-field"><label for="ob-name">Nama Lengkap</label><input id="ob-name" type="text" placeholder="Contoh: Budi Santoso" required></div>
+        <div class="auth-row-2">
+          <div class="auth-field"><label for="ob-class">Kelas / Jurusan</label><input id="ob-class" type="text" placeholder="XII TKJ 1" required></div>
+          <div class="auth-field"><label for="ob-nis">NIS / ID Siswa</label><input id="ob-nis" type="text" placeholder="20260123" required></div>
+        </div>
+        <div class="auth-field"><label for="ob-school">Sekolah / Instansi</label><input id="ob-school" type="text" placeholder="SMK Teknologi Jaringan" required></div>
+        <button type="submit" class="btn btn-primary auth-submit">Simpan &amp; Masuk Dashboard LMS</button>
+      </form>
+      <div class="auth-msg" id="ob-msg"></div>
+    </div>
   </section>
 </main>
 
@@ -353,6 +371,24 @@
 <script type="module" src="lumen/js/nyc-bg.js"></script>
 <script type="module">
   import { getAuthSession, clearAuthSession, consumeOAuthCallback, signInWithGoogle, signInWithEmail, signUpWithEmail } from './auth.js';
+  import { syncStudentToCloud } from './supabase-sync.js';
+
+  const ONBOARD_KEY = 'nettech_onboarded_v1';
+  const LMS_KEY = 'nettech_lms_state_v1';
+  const onboardView = document.getElementById('auth-onboard-view');
+  const formOnboard = document.getElementById('form-onboard');
+
+  function needsOnboarding(session) {
+    if (!session || !session.user) return false;
+    const uid = session.user.id || session.user.email || '';
+    if (localStorage.getItem(ONBOARD_KEY) === uid) return false;
+    const meta = session.user.user_metadata || {};
+    if (meta.kelas && meta.nis) {
+      localStorage.setItem(ONBOARD_KEY, uid);
+      return false;
+    }
+    return true;
+  }
 
   const transEl = document.getElementById('auth-transition');
   const transTxt = document.getElementById('auth-transition-text');
@@ -384,16 +420,58 @@
     if (!session) {
       formView.style.display = '';
       loggedView.style.display = 'none';
+      if (onboardView) onboardView.style.display = 'none';
       return;
     }
     const meta = session.user?.user_metadata || {};
     const name = meta.full_name || meta.name || session.user?.email?.split('@')[0] || 'Teknisi TKJ';
+    if (needsOnboarding(session)) {
+      formView.style.display = 'none';
+      loggedView.style.display = 'none';
+      onboardView.style.display = '';
+      document.getElementById('ob-name').value = name;
+      return;
+    }
     document.getElementById('logged-avatar').textContent = name.charAt(0).toUpperCase();
     document.getElementById('logged-name').textContent = name;
     document.getElementById('logged-email').textContent = session.user?.email || '';
     formView.style.display = 'none';
+    onboardView.style.display = 'none';
     loggedView.style.display = 'flex';
   };
+
+  formOnboard.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const sess = getAuthSession();
+    if (!sess) return renderSession(null);
+    const name = document.getElementById('ob-name').value.trim();
+    const className = document.getElementById('ob-class').value.trim();
+    const nis = document.getElementById('ob-nis').value.trim();
+    const school = document.getElementById('ob-school').value.trim();
+    showTransition('Menyimpan identitas siswa...');
+
+    try {
+      const raw = localStorage.getItem(LMS_KEY);
+      const lms = raw ? JSON.parse(raw) : { completedModules: [] };
+      lms.profile = { name, className, nis, school, email: sess.user?.email || '' };
+      localStorage.setItem(LMS_KEY, JSON.stringify(lms));
+      localStorage.setItem(ONBOARD_KEY, sess.user?.id || sess.user?.email || 'done');
+      await syncStudentToCloud({
+        nis,
+        nama: name,
+        kelas: className,
+        sekolah: school,
+        pre_test_score: lms.preTest ? lms.preTest.score : null,
+        post_test_score: lms.postTest ? lms.postTest.score : null,
+        completed_modules: lms.completedModules || [],
+        game_score: 0,
+        repaired_count: 0,
+        rank: 'Intern Tech',
+        upgrades: {},
+      });
+    } catch {}
+    smoothEnterWeb('Identitas tersimpan! Membuka Dashboard...');
+  });
 
   tabLogin.addEventListener('click', () => {
     tabLogin.classList.add('active'); tabReg.classList.remove('active');
@@ -456,6 +534,11 @@
       showTransition('Verifikasi Google berhasil! Membuka LMS...');
       const cb = await consumeOAuthCallback();
       if (cb && cb.access_token) {
+        if (needsOnboarding(cb)) {
+          hideTransition();
+          renderSession(cb);
+          return;
+        }
         smoothEnterWeb('Selamat datang! Membuka Dashboard...');
         return;
       }
