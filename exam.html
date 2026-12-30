@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ujian Kompetensi TKJ · NETTECH 3D</title>
+<meta name="theme-color" content="#07080b">
+<script>
+  try {
+    var _s = JSON.parse(localStorage.getItem('nettech_auth_session_v1') || 'null');
+    if (!_s || !_s.access_token || !_s.user) {
+      window.location.replace('./auth.html' + window.location.search + window.location.hash);
+    }
+  } catch (e) { window.location.replace('./auth.html' + window.location.search + window.location.hash); }
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 7l-6 20h12L16 7z' fill='none' stroke='%2338bdf8' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='6' r='2.6' fill='%23facc15'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lumen/css/style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+<style>
+  .exam-shell {
+    position: relative;
+    z-index: 2;
+    min-height: 100svh;
+    width: min(960px, 100% - 32px);
+    margin: 0 auto;
+    padding: 96px 0 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .exam-glass {
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(12, 16, 26, 0.72));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 18px;
+    padding: 26px 28px;
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .exam-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .exam-kicker { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--accent-2); text-transform: uppercase; }
+  .exam-timer {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent-gold);
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(250, 204, 21, 0.12);
+    border: 1px solid rgba(250, 204, 21, 0.4);
+  }
+  .exam-nav-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 14px;
+  }
+  .exam-num {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--line-2);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--fg-60);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    font-weight: 600;
+    transition: all 0.15s;
+  }
+  .exam-num.answered { border-color: var(--ok); color: var(--ok); background: rgba(69, 212, 131, 0.12); }
+  .exam-num.current { border-color: var(--accent-2); background: var(--accent); color: #031522; }
+  .exam-q {
+    font-family: var(--display);
+    font-size: clamp(20px, 2.4vw, 25px);
+    font-weight: 600;
+    line-height: 1.35;
+    margin: 6px 0 20px;
+  }
+  .exam-opts { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+  .exam-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; }
+  .exam-score-box {
+    text-align: center;
+    padding: 18px 0 22px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 18px;
+  }
+  .exam-score-val { font-family: var(--display); font-size: 56px; font-weight: 700; color: var(--accent-2); line-height: 1; }
+</style>
+</head>
+<body class="gl-ready">
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav scrolled">
+  <a href="./index.html" class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" fill="none">
+      <path d="M16 8 10 27h12L16 8Z" stroke="url(#ntMark)" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M12.2 19h7.6M10.8 23.5h10.4" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M10.2 11.2a8.2 8.2 0 0 1 0-6.8M21.8 11.2a8.2 8.2 0 0 0 0-6.8" stroke="#0ea5e9" stroke-width="1.7" stroke-linecap="round"/>
+      <circle cx="16" cy="6.5" r="2.6" fill="#facc15"/>
+      <defs><linearGradient id="ntMark" x1="10" y1="6" x2="22" y2="27"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#0284c7"/></linearGradient></defs>
+    </svg>
+    NETTECH 3D
+  </a>
+  <div class="nav-cta">
+    <a href="./index.html#evaluasi" class="link">← Kembali ke LMS</a>
+    <a href="./game.html" class="btn btn-primary btn-sm">Masuk Lab 3D</a>
+  </div>
+</header>
+
+<main class="exam-shell">
+  <div class="exam-glass">
+    <div class="exam-top">
+      <div>
+        <div class="exam-kicker" id="exam-kicker">EVALUASI KOMPETENSI TKJ</div>
+        <h1 style="font-family:var(--display);font-size:26px;font-weight:700" id="exam-title">Pre-Test Diagnostik TKJ</h1>
+      </div>
+      <div class="exam-timer" id="exam-timer">10:00</div>
+    </div>
+    <div class="exam-nav-grid" id="exam-nav"></div>
+  </div>
+
+  <div class="exam-glass" id="exam-stage"></div>
+</main>
+
+<script type="module" src="lumen/js/nyc-bg.js"></script>
+<script type="module">
+  import { syncStudentToCloud } from './supabase-sync.js';
+
+  const LMS_KEY = 'nettech_lms_state_v1';
+  const GAME_SAVE_KEY = 'nettech_nyc_save_v1';
+  const params = new URLSearchParams(window.location.search);
+  const mode = params.get('mode') === 'post' ? 'post' : 'pre';
+
+  const QUESTION_BANK = [
+    { q: 'Urutan warna kabel UTP standar T568B untuk Pin 1, 2, dan 3 secara berurutan adalah...', opts: ['Putih-Hijau, Hijau, Putih-Oranye', 'Putih-Oranye, Oranye, Putih-Hijau', 'Putih-Oranye, Putih-Hijau, Oranye', 'Oranye, Putih-Oranye, Biru'], ans: 1, exp: 'T568B dimulai dari Pin 1 Putih-Oranye, Pin 2 Oranye, Pin 3 Putih-Hijau.' },
+    { q: 'Saat menguji kabel LAN dengan LAN Cable Tester, lampu Pin 3 di Master menyala bersamaan dengan Pin 6 di Remote. Kerusakan ini disebut...', opts: ['Open Circuit', 'Short Circuit', 'Reversed / Crossed Pair', 'Attenuation Normal'], ans: 2, exp: 'Nomor pin tidak sejajar menandakan kawat tertukar (Reversed/Crossed).' },
+    { q: 'Access Point Kafe mengalami overheat dan hang. Langkah SOP fisik pertama sebelum menekan tombol Hard Reset adalah...', opts: ['Memotong kabel UTP', 'Mencabut kabel PoE Injector untuk memutus daya 48V', 'Mengubah IP ke 169.254.1.1', 'Menekuk antena ke bawah'], ans: 1, exp: 'Cabut PoE dulu untuk memutus daya 48V dan menurunkan suhu AP.' },
+    { q: 'PC klien mendapat IP 169.254.42.19 (APIPA) dan tidak bisa akses jaringan. Penyebab paling mungkin adalah...', opts: ['Fiber optik terlalu terang', 'Klien gagal mendapat alokasi IP dari DHCP Server', 'DNS maintenance', 'Firewall blokir port 443'], ans: 1, exp: 'Rentang 169.254.0.0/16 diberikan OS saat DHCP Server gagal dijangkau.' },
+    { q: 'Seluruh lampu LED port pada Managed Switch berkedip merah cepat bersamaan dan jaringan lumpuh. Penyebab umumnya adalah...', opts: ['Broadcast Storm akibat kabel patch loop di switch', 'Monitor server mati', 'Kabel UPS lepas', 'DNS kosong'], ans: 0, exp: 'Loop antar port switch tanpa STP memicu Broadcast Storm.' },
+    { q: 'Perintah CLI Windows yang paling tepat untuk melihat IP, Subnet Mask, Gateway, dan DNS lengkap adalah...', opts: ['ping -t', 'ipconfig /all', 'netstat -s', 'mkdir network'], ans: 1, exp: 'ipconfig /all menampilkan detail lengkap TCP/IP termasuk Gateway & DNS.' },
+    { q: 'Kabel patch cord fiber optik berwarna kuning dengan konektor LC Duplex umumnya adalah jenis...', opts: ['UTP Cat5e', 'Coaxial RG-6', 'Single-Mode Fiber Optik', 'Kabel Listrik AC'], ans: 2, exp: 'Jaket kuning adalah standar Single-Mode Fiber Optik untuk jarak jauh.' },
+    { q: 'Pada mesin Fusion Splicer fiber optik, fungsi tombol ARC FUSE adalah...', opts: ['Mengupas jaket UTP', 'Melebur & menyambung dua inti kaca fiber dengan busur listrik', 'Reset VLAN', 'Cek baterai UPS'], ans: 1, exp: 'ARC FUSE menembakkan busur listrik untuk menyatukan dua inti kaca fiber.' },
+    { q: 'Sebelum mencabut modul Line Card 100G yang rusak dan berasap pada Core Router, tindakan wajib SOP adalah...', opts: ['Menyiram air', 'Mematikan saklar Power Modul (Breaker OFF) dulu', 'Tarik paksa saat nyala', 'Hapus konfigurasi BGP'], ans: 1, exp: 'Power Breaker harus OFF demi keselamatan listrik dan mencegah korsleting.' },
+    { q: 'Saat pointing antena Microwave BTS, nilai RSSI manakah yang menunjukkan sinyal PALING KUAT?', opts: ['-92 dBm', '-84 dBm', '-68 dBm', '-44 dBm'], ans: 3, exp: 'Pada skala dBm negatif, nilai paling mendekati 0 (-44 dBm) adalah yang terkuat.' },
+  ];
+
+  const questions = QUESTION_BANK.map((q) => ({ ...q }));
+  if (mode === 'post') {
+    for (let i = questions.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [questions[i], questions[j]] = [questions[j], questions[i]];
+    }
+  }
+
+  document.getElementById('exam-kicker').textContent = mode === 'pre' ? 'EVALUASI AWAL · MODE UJIAN FOKUS' : 'EVALUASI AKHIR · SERTIFIKASI TKJ';
+  document.getElementById('exam-title').textContent = mode === 'pre' ? 'Pre-Test Diagnostik TKJ' : 'Post-Test Sertifikasi TKJ';
+
+  let idx = 0;
+  let timerSec = 600;
+  let finished = false;
+  const answers = new Array(questions.length).fill(null);
+
+  const navEl = document.getElementById('exam-nav');
+  const stageEl = document.getElementById('exam-stage');
+  const timerEl = document.getElementById('exam-timer');
+  const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+
+  const timerHandle = setInterval(() => {
+    if (finished) return;
+    timerSec = Math.max(0, timerSec - 1);
+    timerEl.textContent = fmt(timerSec);
+    if (timerSec === 0) finishExam();
+  }, 1000);
+
+  function renderNav() {
+    navEl.innerHTML = questions.map((_, i) => {
+      const cls = ['exam-num', answers[i] !== null ? 'answered' : '', (!finished && i === idx) ? 'current' : ''].filter(Boolean).join(' ');
+      return `<button type="button" class="${cls}" data-go="${i}">${i + 1}</button>`;
+    }).join('');
+    navEl.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
+      if (finished) return;
+      idx = Number(b.dataset.go);
+      render();
+    }));
+  }
+
+  function render() {
+    renderNav();
+    const q = questions[idx];
+    const keys = ['A', 'B', 'C', 'D'];
+    stageEl.innerHTML = `
+      <div class="exam-kicker">SOAL ${idx + 1} DARI ${questions.length}</div>
+      <div class="exam-q">${q.q}</div>
+      <div class="exam-opts">
+        ${q.opts.map((opt, oi) => `
+          <button type="button" class="lms-quiz-opt${answers[idx] === oi ? ' selected' : ''}" data-opt="${oi}">
+            <span class="lms-opt-key">${keys[oi]}</span><span>${opt}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="exam-foot">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-prev" ${idx === 0 ? 'disabled' : ''}>← Sebelumnya</button>
+        <span style="font-family:var(--mono);font-size:12px;color:var(--fg-50)">Terjawab: ${answers.filter((a) => a !== null).length}/${questions.length}</span>
+        ${idx < questions.length - 1
+          ? '<button type="button" class="btn btn-primary btn-sm" id="btn-next">Berikutnya →</button>'
+          : '<button type="button" class="btn btn-primary btn-sm" id="btn-submit">Selesai &amp; Nilai Sekarang</button>'}
+      </div>
+    `;
+    stageEl.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => {
+      answers[idx] = Number(b.dataset.opt);
+      render();
+    }));
+    stageEl.querySelector('#btn-prev')?.addEventListener('click', () => { idx--; render(); });
+    stageEl.querySelector('#btn-next')?.addEventListener('click', () => { idx++; render(); });
+    stageEl.querySelector('#btn-submit')?.addEventListener('click', finishExam);
+  }
+
+  function finishExam() {
+    if (finished) return;
+    finished = true;
+    clearInterval(timerHandle);
+    renderNav();
+
+    let correct = 0;
+    questions.forEach((q, i) => { if (answers[i] === q.ans) correct++; });
+    const score = Math.round((correct / questions.length) * 100);
+    const rec = { score, correct, total: questions.length, date: new Date().toLocaleDateString('id-ID') };
+
+    let lms = { profile: { name: 'Teknisi TKJ', className: 'XII TKJ 1', nis: '20260101', school: 'SMK Teknologi Jaringan' }, completedModules: [] };
+    try { const raw = localStorage.getItem(LMS_KEY); if (raw) lms = { ...lms, ...JSON.parse(raw) }; } catch {}
+    if (mode === 'pre') lms.preTest = rec; else lms.postTest = rec;
+    try { localStorage.setItem(LMS_KEY, JSON.stringify(lms)); } catch {}
+
+    // Sync right away to Supabase Cloud
+    let game = { score: 0, repairedCount: 0, upgrades: {} };
+    try { const gRaw = localStorage.getItem(GAME_SAVE_KEY); if (gRaw) game = { ...game, ...JSON.parse(gRaw) }; } catch {}
+    const sc = Number(game.score) || 0;
+    const rank = sc >= 4500 ? 'NYC NOC Chief' : sc >= 2500 ? 'Senior NetEng' : sc >= 1100 ? 'Field Specialist' : sc >= 400 ? 'Junior Tech' : 'Intern Tech';
+    syncStudentToCloud({
+      nis: lms.profile.nis,
+      nama: lms.profile.name,
+      kelas: lms.profile.className,
+      sekolah: lms.profile.school,
+      pre_test_score: lms.preTest ? lms.preTest.score : null,
+      post_test_score: lms.postTest ? lms.postTest.score : null,
+      completed_modules: lms.completedModules || [],
+      game_score: sc,
+      repaired_count: Number(game.repairedCount) || 0,
+      rank,
+      upgrades: game.upgrades || {},
+    });
+
+    const delta = (mode === 'post' && lms.preTest)
+      ? `<div style="font-family:var(--mono);font-size:13px;color:var(--ok);margin-top:8px">Kenaikan vs Pre-Test: ${score - lms.preTest.score >= 0 ? '+' : ''}${score - lms.preTest.score} poin</div>`
+      : '';
+
+    stageEl.innerHTML = `
+      <div class="exam-score-box">
+        <div class="exam-kicker">HASIL ${mode === 'pre' ? 'PRE-TEST' : 'POST-TEST'} TERSIMPAN &amp; TERSINKRON</div>
+        <div class="exam-score-val">${score}<small style="font-size:22px;color:var(--fg-50)"> / 100</small></div>
+        <div style="font-size:14px;color:var(--fg-60);margin-top:6px">${correct} dari ${questions.length} soal benar</div>
+        ${delta}
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px">
+          <a href="./index.html#rapor" class="btn btn-ghost btn-sm">Lihat Rapor &amp; Sertifikat</a>
+          <a href="./game.html" class="btn btn-primary btn-sm">Lanjut Praktik Lab 3D →</a>
+        </div>
+      </div>
+      ${questions.map((q, i) => {
+        const ok = answers[i] === q.ans;
+        return `<div class="lms-review"><div style="font-weight:500;color:${ok ? 'var(--ok)' : '#f87171'};margin-bottom:4px">${i + 1}. ${ok ? 'BENAR' : 'PERLU PERBAIKAN'} — ${q.q}</div><div style="font-size:13px;color:var(--fg-60)">Jawaban benar: <strong style="color:var(--fg)">${q.opts[q.ans]}</strong> · ${q.exp}</div></div>`;
+      }).join('')}
+    `;
+  }
+
+  render();
+</script>
+</body>
+</html>

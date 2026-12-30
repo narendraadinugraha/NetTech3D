@@ -71,7 +71,7 @@
       <div class="hero-ctas" data-hero-fade>
         <a href="./game.html" class="btn btn-primary btn-lg magnetic">Launch Lab 3D NYC
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
-        <a href="#evaluasi" class="btn btn-ghost btn-lg">Mulai Pre-Test</a>
+        <a href="./exam.html?mode=pre" class="btn btn-ghost btn-lg">Mulai Pre-Test</a>
       </div>
     </div>
 
@@ -395,7 +395,7 @@
         </div>
         <div style="text-align:right">
           <div class="lms-score-big" id="pre-score-card">—</div>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-start-pre" style="margin-top:8px">Mulai Pre-Test</button>
+          <a href="./exam.html?mode=pre" class="btn btn-ghost btn-sm" style="margin-top:8px">Mulai Pre-Test →</a>
         </div>
       </div>
 
@@ -407,14 +407,14 @@
         </div>
         <div style="text-align:right">
           <div class="lms-score-big" id="post-score-card">—</div>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-start-post" style="margin-top:8px">Mulai Post-Test</button>
+          <a href="./exam.html?mode=post" class="btn btn-primary btn-sm" style="margin-top:8px">Mulai Post-Test →</a>
         </div>
       </div>
     </div>
 
     <div class="lms-card" id="quiz-stage">
-      <div style="font-size:17px;font-weight:500;margin-bottom:6px">Pilih Pre-Test atau Post-Test di atas untuk memulai</div>
-      <p style="color:var(--fg-60);font-size:14.5px">Setiap sesi berisi 10 soal pilihan ganda berbasis gejala nyata jaringan (Layer 1–4, PoE, Switching Loop, Fiber Optik SFP+, Fusion Splicing, BGP, dan Microwave BTS).</p>
+      <div style="font-size:17px;font-weight:500;margin-bottom:6px">Mode Ujian Fokus (Halaman Terpisah)</div>
+      <p style="color:var(--fg-60);font-size:14.5px">Klik <strong>Mulai Pre-Test</strong> atau <strong>Mulai Post-Test</strong> di atas untuk membuka halaman ujian terpisah lengkap dengan timer 10 menit, navigasi nomor soal 1–10, pembahasan instan, serta sinkronisasi otomatis ke rapor &amp; Supabase.</p>
     </div>
   </div>
 </section>
@@ -583,7 +583,7 @@ show ip bgp summary            # Verifikasi status peering BGP &amp; jalur failo
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
-<script type="module" src="lumen/js/scene.js"></script>
+<script type="module" src="lumen/js/nyc-bg.js"></script>
 <script src="lumen/js/main.js"></script>
 <script type="module" src="./lms.js"></script>
 </body>
