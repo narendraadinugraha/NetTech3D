@@ -297,8 +297,8 @@ export function createFX(scene) {
       engineGain.connect(ctx.destination);
       engineGain.gain.value = 0.0001;
 
-      // Soft rolling tire/wind noise buffer for genuine vehicle speed sensation
-      const nLen = ctx.sampleRate * 2;
+      // Lightweight 0.45s rolling tire/wind noise buffer (instant init, zero micro-freeze on vehicle entry!)
+      const nLen = Math.floor(ctx.sampleRate * 0.45);
       const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
       const nData = nBuf.getChannelData(0);
       let lastOut = 0;

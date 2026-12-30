@@ -7767,6 +7767,9 @@ export function createWorld(scene) {
 
       for (let i = 0; i < colliders.length; i++) {
         const c = colliders[i];
+        if (pos.x + radius < c.minX || pos.x - radius > c.maxX || pos.z + radius < c.minZ || pos.z - radius > c.maxZ) {
+          continue;
+        }
         const closestX = Math.max(c.minX, Math.min(pos.x, c.maxX));
         const closestZ = Math.max(c.minZ, Math.min(pos.z, c.maxZ));
         const dx = pos.x - closestX;

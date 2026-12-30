@@ -912,18 +912,28 @@ export function createPlayer(scene, camera, domElement, world, fx) {
     // Smooth steering angle
     state.vanSteer += (steerInput * 0.55 - state.vanSteer) * Math.min(1, dt * 10);
 
-    // Turn rate scales with speed
-    const speedFactor = Math.min(1, Math.abs(state.vanSpeed) / 5.5);
-    const dirSign = state.vanSpeed >= 0 ? 1 : -1;
-    state.vanYaw += state.vanSteer * 3.2 * speedFactor * dirSign * dt;
+    // Turn rate scales with speed, with minimum low-speed steering so van NEVER gets trapped against walls!
+    const speedFactor = Math.max(accelInput !== 0 ? 0.42 : 0, Math.min(1, Math.abs(state.vanSpeed) / 4.5));
+    const dirSign = state.vanSpeed < -0.15 ? -1 : (accelInput < 0 && Math.abs(state.vanSpeed) < 0.2 ? -1 : 1);
+    state.vanYaw += state.vanSteer * 3.1 * speedFactor * dirSign * dt;
 
-    // Move van forward & follow bridge ramp elevation smoothly
-    state.vanPos.x += Math.sin(state.vanYaw) * state.vanSpeed * dt;
-    state.vanPos.z += Math.cos(state.vanYaw) * state.vanSpeed * dt;
+    // Move van forward & resolve with smooth wall-sliding (grazing keeps momentum; only head-on slows down!)
+    const prevVanX = state.vanPos.x;
+    const prevVanZ = state.vanPos.z;
+    const moveX = Math.sin(state.vanYaw) * state.vanSpeed * dt;
+    const moveZ = Math.cos(state.vanYaw) * state.vanSpeed * dt;
+    state.vanPos.x += moveX;
+    state.vanPos.z += moveZ;
 
-    const hit = world.resolveCircleCollision(state.vanPos, 1.85);
+    const hit = world.resolveCircleCollision(state.vanPos, 1.55);
     if (hit) {
-      state.vanSpeed *= 0.25;
+      const actualX = state.vanPos.x - prevVanX;
+      const actualZ = state.vanPos.z - prevVanZ;
+      const fwdDirX = Math.sin(state.vanYaw);
+      const fwdDirZ = Math.cos(state.vanYaw);
+      const retained = (actualX * fwdDirX + actualZ * fwdDirZ) / Math.max(0.001, Math.abs(state.vanSpeed * dt));
+      const damp = Math.max(0.45, Math.min(0.92, Math.abs(retained)));
+      state.vanSpeed *= damp;
     }
 
     const vanGroundY = world.getGroundHeight ? world.getGroundHeight(state.vanPos.x, state.vanPos.z) : 0;

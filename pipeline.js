@@ -966,13 +966,17 @@ export function createPipeline(container) {
     };
   }
 
+  let lastShadowX = 1e9;
+  let lastShadowZ = 1e9;
   function updateShadowFocus(targetPos) {
-    sunLight.target.position.set(targetPos.x, 0, targetPos.z);
-    sunLight.position.set(
-      targetPos.x + sunOffset.x,
-      sunOffset.y,
-      targetPos.z + sunOffset.z
-    );
+    // Snap to 2.5m grid so shadow frustum doesn't thrash every frame at high driving speeds
+    const sx = Math.round(targetPos.x / 2.5) * 2.5;
+    const sz = Math.round(targetPos.z / 2.5) * 2.5;
+    if (sx === lastShadowX && sz === lastShadowZ) return;
+    lastShadowX = sx;
+    lastShadowZ = sz;
+    sunLight.target.position.set(sx, 0, sz);
+    sunLight.position.set(sx + sunOffset.x, sunOffset.y, sz + sunOffset.z);
   }
 
   function onResize() {
