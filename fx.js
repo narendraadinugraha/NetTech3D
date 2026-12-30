@@ -28,6 +28,8 @@ export function createFX(scene) {
   let audioMuted = false;
   let engineOsc = null;
   let engineSubOsc = null;
+  let engineHarmOsc = null;
+  let engineRoadGain = null;
   let engineFilter = null;
   let engineGain = null;
 
@@ -257,46 +259,92 @@ export function createFX(scene) {
       if (engineGain && audioCtx) {
         engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
       }
+      if (engineRoadGain && audioCtx) {
+        engineRoadGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+      }
       return;
     }
     const ctx = ensureAudio();
     if (!ctx) return;
     if (!engineOsc) {
+      // Smooth modern van engine: warm fundamental (sine) + mid body (triangle) + harmonic (sine) + soft road-air noise
       engineOsc = ctx.createOscillator();
       engineSubOsc = ctx.createOscillator();
+      engineHarmOsc = ctx.createOscillator();
       engineFilter = ctx.createBiquadFilter();
       engineGain = ctx.createGain();
-      engineOsc.type = 'sawtooth';
-      engineOsc.frequency.value = 62;
-      engineSubOsc.type = 'triangle';
-      engineSubOsc.frequency.value = 31;
+      engineRoadGain = ctx.createGain();
+
+      engineOsc.type = 'triangle';
+      engineOsc.frequency.value = 72;
+      engineSubOsc.type = 'sine';
+      engineSubOsc.frequency.value = 48;
+      engineHarmOsc.type = 'sine';
+      engineHarmOsc.frequency.value = 144;
+
       engineFilter.type = 'lowpass';
-      engineFilter.frequency.value = 240;
-      engineFilter.Q.value = 1.4;
-      engineGain.gain.value = 0.0001;
-      engineOsc.connect(engineFilter);
-      engineSubOsc.connect(engineFilter);
+      engineFilter.frequency.value = 260;
+      engineFilter.Q.value = 0.45; // Gentle, non-resonant (eliminates buzzing/farting!)
+
+      const subG = ctx.createGain(); subG.gain.value = 0.55;
+      const midG = ctx.createGain(); midG.gain.value = 0.32;
+      const harmG = ctx.createGain(); harmG.gain.value = 0.14;
+
+      engineSubOsc.connect(subG); subG.connect(engineFilter);
+      engineOsc.connect(midG); midG.connect(engineFilter);
+      engineHarmOsc.connect(harmG); harmG.connect(engineFilter);
       engineFilter.connect(engineGain);
       engineGain.connect(ctx.destination);
+      engineGain.gain.value = 0.0001;
+
+      // Soft rolling tire/wind noise buffer for genuine vehicle speed sensation
+      const nLen = ctx.sampleRate * 2;
+      const nBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+      const nData = nBuf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < nLen; i++) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + 0.04 * white) / 1.04; // Smooth brown/pink roll-off
+        nData[i] = lastOut * 2.4;
+      }
+      const nSrc = ctx.createBufferSource();
+      nSrc.buffer = nBuf;
+      nSrc.loop = true;
+      const nFilter = ctx.createBiquadFilter();
+      nFilter.type = 'lowpass';
+      nFilter.frequency.value = 420;
+      engineRoadGain.gain.value = 0.0001;
+      nSrc.connect(nFilter);
+      nFilter.connect(engineRoadGain);
+      engineRoadGain.connect(ctx.destination);
+
       engineOsc.start();
       engineSubOsc.start();
+      engineHarmOsc.start();
+      nSrc.start();
     }
     const norm = Math.min(1, speedAbs / 30);
-    // Simulated 4-speed gear shift RPM cadence for authentic van driving feel
-    const gearPos = (norm * 3.4) % 1;
-    const targetFreq = 58 + norm * 78 + gearPos * 32;
-    const targetFilter = 220 + norm * 620 + gearPos * 140;
-    const targetVol = 0.085 + norm * 0.11;
-    engineOsc.frequency.setTargetAtTime(targetFreq, ctx.currentTime, 0.05);
-    engineSubOsc.frequency.setTargetAtTime(targetFreq * 0.5, ctx.currentTime, 0.05);
-    engineFilter.frequency.setTargetAtTime(targetFilter, ctx.currentTime, 0.06);
-    engineGain.gain.setTargetAtTime(targetVol, ctx.currentTime, 0.07);
+    // Smooth continuous RPM pitch curve (no abrupt % 1 drop or clipping at top speed!)
+    const rpmCurve = Math.pow(norm, 0.85);
+    const baseFreq = 64 + rpmCurve * 92;
+    const targetFilter = 220 + rpmCurve * 440;
+    const targetVol = 0.06 + rpmCurve * 0.075;
+    const roadVol = 0.008 + norm * norm * 0.085;
+    engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.75, ctx.currentTime, 0.08);
+    engineOsc.frequency.setTargetAtTime(baseFreq, ctx.currentTime, 0.08);
+    engineHarmOsc.frequency.setTargetAtTime(baseFreq * 2.0, ctx.currentTime, 0.08);
+    engineFilter.frequency.setTargetAtTime(targetFilter, ctx.currentTime, 0.08);
+    engineGain.gain.setTargetAtTime(targetVol, ctx.currentTime, 0.09);
+    if (engineRoadGain) engineRoadGain.gain.setTargetAtTime(roadVol, ctx.currentTime, 0.1);
   }
 
   function toggleMute() {
     audioMuted = !audioMuted;
     if (audioMuted && engineGain && audioCtx) {
       engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
+    }
+    if (audioMuted && engineRoadGain && audioCtx) {
+      engineRoadGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.04);
     }
     return audioMuted;
   }
