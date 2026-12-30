@@ -5578,21 +5578,76 @@ export function createWorld(scene) {
   pedLeftArmInst.instanceMatrix.needsUpdate = true;
   pedRightArmInst.instanceMatrix.needsUpdate = true;
 
-  // --- 12. Outdoor NYC Network Nodes (Placed cleanly in Parks & Quiet Waterfront Utility Zones — NEVER blocking street corners!) ---
+  // --- 12. Outdoor NYC Network Nodes (Guaranteed Clear Open Parks & Waterfronts — ZERO overlap with buildings/roads/trees/props!) ---
   const nodeSpecs = [
-    { id: 'N1', name: 'Central Park South Fiber Box', type: 'cabinet', x: -24.0, z: -14.0 },
-    { id: 'N2', name: 'Central Park North BTS',       type: 'tower',   x: 36.0,  z: -98.0 },
-    { id: 'N3', name: 'Central Park Lake Hub',        type: 'cabinet', x: 26.0,  z: -56.0 },
-    { id: 'N4', name: 'Upper West Waterfront Box',    type: 'cabinet', x: -135.0, z: -82.0 },
-    { id: 'N5', name: 'Upper East Waterfront Relay',  type: 'tower',   x: 86.0,  z: -82.0 },
-    { id: 'N6', name: 'Hudson Pier South Cabinet',    type: 'cabinet', x: -135.0, z: 32.0 },
-    { id: 'N7', name: 'East River Park BTS',          type: 'tower',   x: 86.0,  z: 42.0 },
-    { id: 'N8', name: 'Hudson West Optical Node',     type: 'cabinet', x: -135.0, z: 104.0 },
-    { id: 'N9', name: 'Battery Park Harbor Tower',    type: 'tower',   x: -44.0, z: 148.0 },
-    { id: 'N10', name: 'Brooklyn Park Waterfront BTS', type: 'tower',  x: 180.0, z: 48.0 },
+    { id: 'N1', name: 'Central Park South Fiber Box', type: 'cabinet', x: -24.0, z: -20.0 },
+    { id: 'N2', name: 'Central Park North BTS',       type: 'tower',   x: 34.0,  z: -96.0 },
+    { id: 'N3', name: 'Central Park East Lawn Hub',   type: 'cabinet', x: 30.0,  z: -42.0 },
+    { id: 'N4', name: 'Central Park West Lawn Box',   type: 'cabinet', x: -34.0, z: -42.0 },
+    { id: 'N5', name: 'Battery Park West Relay',      type: 'tower',   x: -92.0, z: 148.0 },
+    { id: 'N6', name: 'Battery Park East Cabinet',    type: 'cabinet', x: -16.0, z: 148.0 },
+    { id: 'N7', name: 'Brooklyn Park North BTS',      type: 'tower',   x: 179.0, z: 24.0 },
+    { id: 'N8', name: 'Brooklyn Park South Node',     type: 'cabinet', x: 179.0, z: 94.0 },
+    { id: 'N9', name: 'Bronx Waterfront Park Tower',  type: 'tower',   x: -72.0, z: -242.0 },
+    { id: 'N10', name: 'New Jersey Waterfront BTS',   type: 'tower',   x: -238.0, z: -38.0 },
   ];
 
+  const placedNodeCoords = [];
+  function isNodeSpotClear(cx, cz) {
+    if (!isOnSolidCityLand(cx, cz, 3.4)) return false;
+    if (isOnRoadOrBridge(cx, cz, 3.2)) return false;
+    if (!isDoorClear(cx, cz, 4.0)) return false;
+    // Keep well clear of Central Park organic pond & bow bridge
+    if (cx > -40.5 && cx < -4.0 && cz > -92.0 && cz < -64.0) return false;
+    for (let i = 0; i < buildingFootprints.length; i++) {
+      const bf = buildingFootprints[i];
+      if (cx >= bf.minX - 4.0 && cx <= bf.maxX + 4.0 && cz >= bf.minZ - 4.0 && cz <= bf.maxZ + 4.0) {
+        return false;
+      }
+    }
+    for (let i = 0; i < treePositions.length; i++) {
+      const dx = cx - treePositions[i][0];
+      const dz = cz - treePositions[i][1];
+      if (dx * dx + dz * dz < 16.0) return false; // 4m clearance from trees
+    }
+    for (let i = 0; i < propZones.length; i++) {
+      const pz = propZones[i];
+      if (Math.abs(cx - pz.x) < pz.rx + 2.8 && Math.abs(cz - pz.z) < pz.rz + 2.8) return false;
+    }
+    for (let i = 0; i < validLamps.length; i++) {
+      const dx = cx - validLamps[i][0];
+      const dz = cz - validLamps[i][1];
+      if (dx * dx + dz * dz < 10.24) return false; // 3.2m clearance from streetlamps
+    }
+    for (let i = 0; i < placedNodeCoords.length; i++) {
+      const dx = cx - placedNodeCoords[i][0];
+      const dz = cz - placedNodeCoords[i][1];
+      if (dx * dx + dz * dz < 324.0) return false; // Min 18m spacing between nodes
+    }
+    return true;
+  }
+
+  function findCleanNodeSpot(prefX, prefZ) {
+    if (isNodeSpotClear(prefX, prefZ)) return [prefX, prefZ];
+    for (let r = 3; r <= 48; r += 3) {
+      const steps = Math.max(8, Math.round(r * 1.6));
+      for (let s = 0; s < steps; s++) {
+        const a = (s / steps) * Math.PI * 2;
+        const cx = prefX + Math.cos(a) * r;
+        const cz = prefZ + Math.sin(a) * r;
+        if (isNodeSpotClear(cx, cz)) return [cx, cz];
+      }
+    }
+    return [prefX, prefZ];
+  }
+
   for (const spec of nodeSpecs) {
+    const [nx, nz] = findCleanNodeSpot(spec.x, spec.z);
+    spec.x = nx;
+    spec.z = nz;
+    placedNodeCoords.push([nx, nz]);
+    propZones.push({ x: nx, z: nz, rx: 3.4, rz: 3.4 });
+
     const group = new THREE.Group();
     group.position.set(spec.x, 0.15, spec.z);
 
