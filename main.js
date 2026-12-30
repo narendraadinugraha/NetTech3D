@@ -1395,6 +1395,36 @@ const drawMinimap = createMinimapRenderer({
   isBigmapOpen: () => bigmapOpen,
 });
 
+const holoMap3D = createHoloMap3D({
+  canvas: document.getElementById('holomap-canvas'),
+  world,
+  player,
+  sim,
+  onPinBuilding: (b) => {
+    fx.playSfx('success');
+    sim.pinBuilding(b.id);
+    toggleBigMap();
+  },
+});
+
+const garage3D = createGarage3D({
+  canvas: document.getElementById('garage3d-canvas'),
+  sim,
+});
+
+const repairLab = createRepair3DLab({
+  sim,
+  fx,
+  player,
+  isAnyModalOpen: () => Boolean(currentBuilding || shopOpen || ticketsOpen || bigmapOpen),
+});
+
+const mobileControls = initMobileControls({
+  sim,
+  player,
+  isRepair3DActive: () => repairLab.isActive(),
+});
+
 let hudTimer = 0;
 let mapTimer = 0;
 let lightningCooldown = 5.5;
@@ -1578,34 +1608,4 @@ pipeline.start((dt, time, fps) => {
   }
   if (holoMap3D) holoMap3D.tick(dt, time);
   if (garage3D) garage3D.tick(dt, time);
-});
-
-const holoMap3D = createHoloMap3D({
-  canvas: document.getElementById('holomap-canvas'),
-  world,
-  player,
-  sim,
-  onPinBuilding: (b) => {
-    fx.playSfx('success');
-    sim.pinBuilding(b.id);
-    toggleBigMap();
-  },
-});
-
-const garage3D = createGarage3D({
-  canvas: document.getElementById('garage3d-canvas'),
-  sim,
-});
-
-const repairLab = createRepair3DLab({
-  sim,
-  fx,
-  player,
-  isAnyModalOpen: () => Boolean(currentBuilding || shopOpen || ticketsOpen || bigmapOpen),
-});
-
-const mobileControls = initMobileControls({
-  sim,
-  player,
-  isRepair3DActive: () => repairLab.isActive(),
 });

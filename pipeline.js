@@ -32,6 +32,10 @@ export function createPipeline(container) {
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 
   container.appendChild(renderer.domElement);
+  renderer.domElement.addEventListener('webglcontextlost', (ev) => {
+    ev.preventDefault();
+    console.warn('[NetTraceHero] Main WebGL context lost — awaiting automatic restore.');
+  }, false);
 
   // --- Lights ---
   const hemiLight = new THREE.HemisphereLight(0xdff2ff, 0x4b5563, 0.85);
@@ -1117,7 +1121,11 @@ export function createPipeline(container) {
       fpsSmoothed = fpsSmoothed * 0.92 + Math.min(instantFps, 144) * 0.08;
 
       const timeSec = now / 1000;
-      onTick(dt, timeSec, Math.round(fpsSmoothed));
+      try {
+        onTick(dt, timeSec, Math.round(fpsSmoothed));
+      } catch (err) {
+        console.error('[NetTraceHero] Tick error recovered:', err);
+      }
 
       // Keep sky dome centered on camera
       skyMesh.position.copy(camera.position);
