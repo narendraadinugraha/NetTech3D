@@ -1399,6 +1399,7 @@ let hudTimer = 0;
 let mapTimer = 0;
 let lightningCooldown = 5.5;
 let smoothRainIntensity = 0.0;
+let jamToastCooldown = 0;
 
 pipeline.start((dt, time, fps) => {
   const isIndoors = Boolean(world.getActiveInterior());
@@ -1409,9 +1410,18 @@ pipeline.start((dt, time, fps) => {
   world.setTimeOfDayContinuous(clockInfo.nightFactor, clockInfo.sunsetFactor);
   player.setTimeOfDayContinuous(clockInfo.nightFactor, clockInfo.sunsetFactor);
 
+  if (jamToastCooldown > 0) jamToastCooldown -= dt;
   if (!isIndoors) {
-    world.updateTraffic(dt, player.state.charPos, player.state.vanPos, time, pipeline.camera);
+    const jamInfo = world.updateTraffic(dt, player.state.charPos, player.state.vanPos, time, pipeline.camera);
     world.updateWater(dt);
+    if (!inStartMenu && !sim.isModalOpen() && !repairLab.isActive() && jamInfo && jamInfo.jammedCount > 0) {
+      fx.playNpcHorn(jamInfo.nearestHornDist, jamInfo.angryJam);
+      if (jamInfo.jammedCount >= 3 && jamToastCooldown <= 0) {
+        jamToastCooldown = 12.0;
+        sim.stats.toastMessage = `Kemacetan NYC (${jamInfo.jammedCount} mobil)! Parkir di tepi jalan agar lalu lintas lancar.`;
+        sim.stats.toastTimer = 3.2;
+      }
+    }
   }
   fx.setIndoors(isIndoors);
   world.updateBuildingVisuals(time);

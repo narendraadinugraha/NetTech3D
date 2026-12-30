@@ -935,12 +935,51 @@ export function createFX(scene) {
     }
   }
 
+  let lastNpcHornAt = 0;
+  function playNpcHorn(dist = 18, angry = false) {
+    if (muted || dist > 62) return;
+    const nowMs = performance.now();
+    const minGap = angry ? 1050 : 1900;
+    if (nowMs - lastNpcHornAt < minGap) return;
+    lastNpcHornAt = nowMs;
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const atten = Math.max(0.03, Math.min(0.18, (1 - dist / 62) * 0.19));
+    const basePitch = 0.86 + Math.random() * 0.34;
+    const blasts = angry ? [0, 0.22] : [0];
+
+    for (const offset of blasts) {
+      const dur = angry ? 0.16 : 0.24;
+      const filt = ctx.createBiquadFilter();
+      filt.type = 'bandpass';
+      filt.frequency.setValueAtTime(980 * basePitch, now + offset);
+      filt.Q.value = 0.85;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now + offset);
+      g.gain.linearRampToValueAtTime(atten, now + offset + 0.018);
+      g.gain.setValueAtTime(atten * 0.9, now + offset + dur - 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+      filt.connect(g);
+      g.connect(ctx.destination);
+      for (const f of [370 * basePitch, 466.16 * basePitch]) {
+        const o = ctx.createOscillator();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(f, now + offset);
+        o.connect(filt);
+        o.start(now + offset);
+        o.stop(now + offset + dur + 0.02);
+      }
+    }
+  }
+
   return {
     emitJumpDust,
     emitVehicleDust,
     emitRepairSpark,
     emitRepairComplete,
     playSfx,
+    playNpcHorn,
     startRadio,
     nextTrack,
     getCurrentTrackName,

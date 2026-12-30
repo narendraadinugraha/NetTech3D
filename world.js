@@ -7295,8 +7295,29 @@ export function createWorld(scene) {
     }
     const MAX_VISIBLE_TRAFFIC = 36; // Keeps roads around player lively while cutting ~450 GPU draw calls!
 
+    // Pre-pass: Deadlock Priority Breaker (Layer 4) — pick at most ONE vehicle stuck > 5.5s in cross-traffic to clear the box!
+    let deadlockWinnerIdx = -1;
+    let maxCrossStuck = 5.5;
+    for (let i = 0; i < traffic.length; i++) {
+      const vc = traffic[i];
+      if (!vc.mesh.visible) continue;
+      if ((vc.crossStuckTime || 0) > maxCrossStuck) {
+        maxCrossStuck = vc.crossStuckTime;
+        deadlockWinnerIdx = i;
+      }
+    }
+    if (deadlockWinnerIdx >= 0) {
+      traffic[deadlockWinnerIdx].priorityClearTimer = 2.4;
+      traffic[deadlockWinnerIdx].crossStuckTime = 0;
+    }
+
+    let jammedCount = 0;
+    let nearestHornDist = 999;
+    let angryJam = false;
+
     for (let i = 0; i < traffic.length; i++) {
       const c = traffic[i];
+      if (c.priorityClearTimer > 0) c.priorityClearTimer = Math.max(0, c.priorityClearTimer - dt);
 
       // If currently despawned (hidden), quietly try to respawn off-screen near player (up to active cap)
       if (!c.mesh.visible) {
@@ -7325,26 +7346,44 @@ export function createWorld(scene) {
       const fwdX = Math.sin(c.yaw);
       const fwdZ = Math.cos(c.yaw);
 
-      // 1. Obey Red / Yellow lights STRICTLY BEHIND the white stop line (cars already past the line clear the box!)
+      // 1. Obey Red / Yellow lights STRICTLY BEHIND the white stop line + "Don't Block the Box" (Layer 1 Anti-Gridlock)
       const mustStopSignal = c.axis === 'z' ? !nsGreen : !ewGreen;
-      if (mustStopSignal) {
-        let crossLines = null;
-        if (c.position.x >= -145 && c.position.x <= 95 && c.position.z >= -165 && c.position.z <= 165) {
-          crossLines = c.axis === 'z' ? STREETS : AVENUES;
-        } else if (c.position.x >= -155 && c.position.x <= 115 && c.position.z <= -225) {
-          crossLines = c.axis === 'z' ? BRONX_STREETS : BRONX_AVENUES;
-        } else if (c.position.x >= 165 && c.position.x <= 365) {
-          crossLines = c.axis === 'z' ? EAST_STREETS : EAST_AVENUES;
-        } else if (c.position.x >= -365 && c.position.x <= -225) {
-          crossLines = c.axis === 'z' ? NJ_STREETS : NJ_AVENUES;
-        }
-        if (crossLines) {
-          const coord = c.axis === 'z' ? c.position.z : c.position.x;
-          // Stop bar is at 9.8m (Z-axis) or 10.8m (X-axis) from intersection center; stop front bumper cleanly behind it!
-          const stopBarDist = (c.axis === 'z' ? 9.8 : 10.8) + (c.halfLen || 2.2) + 0.65;
-          for (let k = 0; k < crossLines.length; k++) {
-            const distAhead = (crossLines[k] - coord) * c.dir;
-            if (distAhead >= stopBarDist - 0.8 && distAhead <= stopBarDist + 5.2) {
+      let crossLines = null;
+      if (c.position.x >= -145 && c.position.x <= 95 && c.position.z >= -165 && c.position.z <= 165) {
+        crossLines = c.axis === 'z' ? STREETS : AVENUES;
+      } else if (c.position.x >= -155 && c.position.x <= 115 && c.position.z <= -225) {
+        crossLines = c.axis === 'z' ? BRONX_STREETS : BRONX_AVENUES;
+      } else if (c.position.x >= 165 && c.position.x <= 365) {
+        crossLines = c.axis === 'z' ? EAST_STREETS : EAST_AVENUES;
+      } else if (c.position.x >= -365 && c.position.x <= -225) {
+        crossLines = c.axis === 'z' ? NJ_STREETS : NJ_AVENUES;
+      }
+      if (crossLines) {
+        const coord = c.axis === 'z' ? c.position.z : c.position.x;
+        const stopBarDist = (c.axis === 'z' ? 9.8 : 10.8) + (c.halfLen || 2.2) + 0.65;
+        for (let k = 0; k < crossLines.length; k++) {
+          const distAhead = (crossLines[k] - coord) * c.dir;
+          if (distAhead >= stopBarDist - 0.8 && distAhead <= stopBarDist + 5.2) {
+            if (mustStopSignal) {
+              blockedBySignal = true;
+              break;
+            }
+            // Don't Block the Box: if green light, check if exit across intersection is already clogged by stopped cars!
+            let exitClogged = false;
+            for (let j = 0; j < traffic.length; j++) {
+              if (j === i || !traffic[j].mesh.visible) continue;
+              const o = traffic[j];
+              if (o.currentSpeed > 1.8) continue;
+              const odx = o.position.x - c.position.x;
+              const odz = o.position.z - c.position.z;
+              const fDot = odx * fwdX + odz * fwdZ;
+              const sDot = Math.abs(odx * fwdZ - odz * fwdX);
+              if (fDot > distAhead + 5.0 && fDot < distAhead + 22.0 && sDot < 2.6) {
+                exitClogged = true;
+                break;
+              }
+            }
+            if (exitClogged) {
               blockedBySignal = true;
               break;
             }
@@ -7352,7 +7391,8 @@ export function createWorld(scene) {
         }
       }
 
-      // 2. Brake for player or service van ahead
+      // 2. Brake for player or service van ahead (+ Smooth Overtake Trigger if stuck > 3.6s!)
+      let blockedByPlayer = false;
       if (!blockedBySignal) {
         for (const target of [playerPos, vanPos]) {
           if (!target) continue;
@@ -7362,16 +7402,53 @@ export function createWorld(scene) {
           if (distSq < 100) {
             const forwardDot = dx * fwdX + dz * fwdZ;
             const sideDot = Math.abs(dx * fwdZ - dz * fwdX);
-            if (forwardDot > (c.halfLen || 2.2) && forwardDot < (c.halfLen || 2.2) + 7.5 && sideDot < 2.5) {
+            if (forwardDot > (c.halfLen || 2.2) && forwardDot < (c.halfLen || 2.2) + 7.5 && sideDot < 2.45) {
               blockedByVehicle = true;
+              blockedByPlayer = true;
               break;
             }
           }
         }
       }
 
-      // 3. Strict Anti-Merge Car-Following & Crossing Yield (ZERO overlapping/gancet vehicles!)
+      // Layer 3: Smooth Lane-Shift Overtake when player blocks the road > 3.6s
+      c.overtakeOffset = c.overtakeOffset || 0;
+      c.targetOvertakeOffset = c.targetOvertakeOffset || 0;
+      if (blockedByPlayer && (c.stuckTime || 0) > 3.6 && Math.abs(c.targetOvertakeOffset) < 0.1) {
+        // Pick the side opposite the lane edge (towards road center) and verify it is clear
+        const shiftDir = c.axis === 'z' ? -c.dir : c.dir;
+        const testOffset = shiftDir * 3.85;
+        const tx = c.position.x + (c.axis === 'z' ? testOffset : 0);
+        const tz = c.position.z + (c.axis === 'x' ? testOffset : 0);
+        let sideClear = true;
+        for (let j = 0; j < traffic.length; j++) {
+          if (j === i || !traffic[j].mesh.visible) continue;
+          const o = traffic[j];
+          if ((tx - o.position.x) ** 2 + (tz - o.position.z) ** 2 < 42) {
+            sideClear = false;
+            break;
+          }
+        }
+        if (sideClear) {
+          c.targetOvertakeOffset = testOffset;
+          c.overtakeHoldTimer = 4.2;
+        }
+      }
+      if (c.overtakeHoldTimer > 0) {
+        c.overtakeHoldTimer -= dt;
+        if (c.overtakeHoldTimer <= 0) c.targetOvertakeOffset = 0;
+      }
+      const prevOff = c.overtakeOffset;
+      c.overtakeOffset += (c.targetOvertakeOffset - c.overtakeOffset) * Math.min(1, dt * 3.2);
+      const dOff = c.overtakeOffset - prevOff;
+      if (Math.abs(dOff) > 0.0001) {
+        if (c.axis === 'z') c.position.x += dOff;
+        else c.position.z += dOff;
+      }
+
+      // 3. Strict Anti-Merge Car-Following & Crossing Yield (with Layer 4 Priority Clear Override)
       let hardStop = false;
+      let blockedByCross = false;
       if (!blockedBySignal && !blockedByVehicle) {
         for (let j = 0; j < traffic.length; j++) {
           if (j === i) continue;
@@ -7393,33 +7470,64 @@ export function createWorld(scene) {
             if (forwardDot < minBodyGap + 1.4) hardStop = true;
             break;
           } else if (other.axis !== c.axis && forwardDot > 0.5 && forwardDot < safeGap + 2.0 && sideDot < 3.4) {
+            if (c.priorityClearTimer > 0 && forwardDot > minBodyGap + 0.6) {
+              // Priority deadlock breaker creeps past cross-traffic safely!
+              continue;
+            }
             blockedByVehicle = true;
+            blockedByCross = true;
             if (forwardDot < minBodyGap + 1.2) hardStop = true;
             break;
           }
         }
       }
 
-      // Safe deadlock handling: NEVER drive through another car! Only recycle off-screen if stuck > 8s
+      // Track Jam Duration, NPC Horns & Safe Off-Screen Deadlock Recycling
       if (blockedByVehicle && !blockedBySignal) {
         c.stuckTime = (c.stuckTime || 0) + dt;
-        if (c.stuckTime > 8.0 && !isVisibleToCamera(c.position.x, c.position.y, c.position.z, refPos, camera, 14.0)) {
+        c.crossStuckTime = blockedByCross ? (c.crossStuckTime || 0) + dt : 0;
+
+        // If near player and stuck > 2.8s, count toward live NYC Traffic Jam & trigger directional horn!
+        if (c.stuckTime > 2.8 && distPlayer < 58) {
+          jammedCount++;
+          if (distPlayer < nearestHornDist) nearestHornDist = distPlayer;
+          if (c.stuckTime > 6.5 || jammedCount >= 3) angryJam = true;
+        }
+
+        // Layer 3 Detour: if stuck > 5.0s near an intersection, try turning onto a clear cross-road!
+        if (c.stuckTime > 5.0 && !blockedByPlayer && Math.random() < dt * 0.8) {
+          if (tryTurnOntoCrossRoad(c, i)) {
+            c.stuckTime = 0;
+            c.crossStuckTime = 0;
+            c.overtakeOffset = 0;
+            c.targetOvertakeOffset = 0;
+          }
+        }
+
+        // Layer 4 Safety Net: Recycle strictly off-screen if stuck > 14s
+        if (c.stuckTime > 14.0 && !isVisibleToCamera(c.position.x, c.position.y, c.position.z, refPos, camera, 14.0)) {
           c.mesh.visible = false;
           visibleTrafficCount--;
           c.stuckTime = 0;
+          c.crossStuckTime = 0;
+          c.overtakeOffset = 0;
+          c.targetOvertakeOffset = 0;
           continue;
         }
       } else {
         c.stuckTime = 0;
+        c.crossStuckTime = 0;
       }
 
       const blocked = blockedBySignal || blockedByVehicle;
-      const targetSpeed = blocked ? 0 : c.speed;
+      const targetSpeed = blocked ? 0 : (c.priorityClearTimer > 0 ? Math.min(c.speed, 4.8) : c.speed);
       const accelRate = blocked ? 10.5 : 4.5;
       c.currentSpeed += (targetSpeed - c.currentSpeed) * Math.min(1, dt * accelRate);
       if (hardStop || (c.currentSpeed < 0.1 && blocked)) c.currentSpeed = 0;
       if (c.tailMat) {
-        c.tailMat.color.setHex(blocked ? 0xff2a2a : 0x991b1b);
+        // Brake lights glow bright red when stopped; flash hazard pulse when stuck in jam > 4s
+        const hazardFlash = c.stuckTime > 4.0 && Math.floor(time * 4) % 2 === 0;
+        c.tailMat.color.setHex(blocked ? (hazardFlash ? 0xfacc15 : 0xff2a2a) : 0x991b1b);
       }
 
       // 4. Move vehicle & handle route ends seamlessly:
@@ -7539,6 +7647,7 @@ export function createWorld(scene) {
       pedLeftArmInst.instanceMatrix.needsUpdate = true;
       pedRightArmInst.instanceMatrix.needsUpdate = true;
     }
+    return { jammedCount, nearestHornDist, angryJam };
   }
 
   function updateWater(dt) {
@@ -7848,8 +7957,29 @@ export function createWorld(scene) {
     const cabRadius = 1.75;
     const minDist = radius + cabRadius;
     const minDistSq = minDist * minDist;
+    // Pre-pass: Deadlock Priority Breaker (Layer 4) — pick at most ONE vehicle stuck > 5.5s in cross-traffic to clear the box!
+    let deadlockWinnerIdx = -1;
+    let maxCrossStuck = 5.5;
+    for (let i = 0; i < traffic.length; i++) {
+      const vc = traffic[i];
+      if (!vc.mesh.visible) continue;
+      if ((vc.crossStuckTime || 0) > maxCrossStuck) {
+        maxCrossStuck = vc.crossStuckTime;
+        deadlockWinnerIdx = i;
+      }
+    }
+    if (deadlockWinnerIdx >= 0) {
+      traffic[deadlockWinnerIdx].priorityClearTimer = 2.4;
+      traffic[deadlockWinnerIdx].crossStuckTime = 0;
+    }
+
+    let jammedCount = 0;
+    let nearestHornDist = 999;
+    let angryJam = false;
+
     for (let i = 0; i < traffic.length; i++) {
       const c = traffic[i];
+      if (c.priorityClearTimer > 0) c.priorityClearTimer = Math.max(0, c.priorityClearTimer - dt);
       if (!c.mesh.visible) continue;
       const dx = pos.x - c.position.x;
       const dz = pos.z - c.position.z;
