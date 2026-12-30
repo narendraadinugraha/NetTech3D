@@ -16,65 +16,96 @@ function injectStyles() {
       display: none;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 45%, rgba(16, 26, 44, 0.72), rgba(4, 6, 10, 0.92));
-      backdrop-filter: blur(14px);
+      background:
+        radial-gradient(60% 55% at 15% 15%, rgba(14, 165, 233, 0.16), transparent 65%),
+        radial-gradient(45% 45% at 88% 85%, rgba(250, 204, 21, 0.08), transparent 65%),
+        radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+        rgba(7, 8, 12, 0.80);
+      background-size: auto, auto, 26px 26px, auto;
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
       padding: 18px;
-      perspective: 1400px;
       font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
       color: #f4f5f7;
     }
     #cfglab-overlay.open { display: flex; }
 
-    /* Realistic 3D Desktop Monitor Bezel & Stand Illusion */
+    /* Unified LMS Frosted Glass Console Shell */
     .cfglab-shell {
-      width: min(1020px, 96vw);
-      max-height: 90vh;
+      width: min(1040px, 96vw);
+      max-height: 92vh;
       display: flex;
       flex-direction: column;
-      background: #161922;
-      border: 8px solid #1f2430;
-      border-bottom-width: 18px;
-      border-radius: 16px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.075) 0%, rgba(12, 16, 24, 0.68) 45%, rgba(7, 9, 14, 0.82) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
       box-shadow:
-        0 46px 110px rgba(0, 0, 0, 0.92),
-        0 0 0 1px rgba(255, 255, 255, 0.14),
-        inset 0 2px 0 rgba(255, 255, 255, 0.18),
-        0 0 55px rgba(14, 165, 233, 0.16);
-      transform: rotateX(1.6deg);
-      transform-origin: 50% 60%;
+        0 38px 100px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.06);
       overflow: hidden;
       position: relative;
+      animation: cfglabIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    @keyframes cfglabIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .cfglab-topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 14px;
-      background: linear-gradient(180deg, #1d2332, #151a25);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      gap: 12px;
+      padding: 11px 18px;
+      background: rgba(7, 9, 14, 0.56);
+      border-bottom: 1px solid rgba(160, 172, 196, 0.16);
       font-family: "JetBrains Mono", ui-monospace, monospace;
       font-size: 11px;
-      color: rgba(244, 245, 247, 0.72);
+      color: rgba(244, 245, 247, 0.68);
     }
+    .cfglab-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(69, 212, 131, 0.12);
+      border: 1px solid rgba(69, 212, 131, 0.35);
+      color: #45d483;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+    }
+    .cfglab-phases {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(160, 172, 196, 0.14);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+    }
+    .cfglab-phases .p-done { color: #45d483; }
+    .cfglab-phases .p-now { color: #38bdf8; font-weight: 600; }
     .os-taskbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 14px;
-      background: rgba(9, 13, 21, 0.95);
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 7px 18px;
+      background: rgba(7, 9, 14, 0.62);
+      border-top: 1px solid rgba(160, 172, 196, 0.14);
       font-family: "JetBrains Mono", ui-monospace, monospace;
       font-size: 10.5px;
-      color: rgba(244, 245, 247, 0.72);
+      color: rgba(244, 245, 247, 0.6);
     }
     .os-start {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 3px 10px;
-      border-radius: 5px;
-      background: rgba(56, 189, 248, 0.18);
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      gap: 6px;
       color: #7dd3fc;
       font-weight: 600;
     }
@@ -669,13 +700,23 @@ export function openConfigLab(building, opts = {}) {
   el.innerHTML = `
     <div class="cfglab-shell">
       <div class="cfglab-topbar">
-        <span class="cfglab-brand"><i></i>NetTraceHero Console</span>
-        <span>${deviceTitle}</span>
-        <span>ETH0 · 1000 Mbps</span>
+        <span class="cfglab-brand">
+          <svg width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <polygon points="16,2 28,9 28,23 16,30 4,23 4,9" fill="#070d18" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M16 2.5V16M27.5 9.2L16 16M4.5 9.2L16 16M16 29.5V16" stroke="#38bdf8" stroke-width="1.5" stroke-opacity=".75"/>
+            <circle cx="16" cy="16" r="3.4" fill="#facc15"/>
+          </svg>
+          NetTraceHero Console
+        </span>
+        <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${deviceTitle}</span>
+        <span class="cfglab-live">● LIVE LAB</span>
       </div>
       <div class="cfglab-split">
         <aside class="cfglab-aside">
-          <div class="cfglab-kicker">✓ FASE 1 (3D) LULUS · FASE 2/2</div>
+          <div class="cfglab-phases">
+            <span class="p-done">✓ Fase 1 · Hardware 3D</span>
+            <span class="p-now">▸ Fase 2 · Konfigurasi</span>
+          </div>
           <div class="cfglab-h">${sideTitle}</div>
           <p class="cfglab-desc">${sideDesc}</p>
           <div class="cfglab-hint" id="cfglab-hint">${hintText}</div>
@@ -688,8 +729,8 @@ export function openConfigLab(building, opts = {}) {
         <section class="cfglab-main">${mainHtml}</section>
       </div>
       <div class="os-taskbar">
-        <span class="os-start">⊞ FieldOS 11</span>
-        <span>${deviceTitle}</span>
+        <span class="os-start">NetTraceHero LMS</span>
+        <span>${building.name}</span>
         <span>ETH0: 1 Gbps ▲ · ${new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</span>
       </div>
     </div>
