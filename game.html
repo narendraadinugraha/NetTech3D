@@ -1116,6 +1116,13 @@
   </script>
 </head>
 <body>
+  <div id="game-entry-veil" style="position:fixed;inset:0;z-index:200;background:#07080b;backdrop-filter:blur(18px);opacity:1;transition:opacity 0.48s cubic-bezier(0.16,1,0.3,1);pointer-events:none"></div>
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const v = document.getElementById('game-entry-veil');
+      if (v) requestAnimationFrame(() => setTimeout(() => { v.style.opacity = '0'; setTimeout(() => v.remove(), 520); }, 80));
+    });
+  </script>
   <div id="viewport"></div>
 
   <div id="start-screen">
