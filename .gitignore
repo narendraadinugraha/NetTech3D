@@ -1,0 +1,6 @@
+# Backup & temp files
+_backup_v1_kotak/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

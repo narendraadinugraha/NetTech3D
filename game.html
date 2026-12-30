@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teknisi Jaringan 3D — New York City Open World</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-0: #07080b;
+      --bg-1: #0c0f16;
+      --bg-2: #121620;
+      --bg-glass: rgba(8, 10, 15, 0.78);
+      --line: rgba(160, 172, 196, 0.16);
+      --line-hi: rgba(56, 189, 248, 0.45);
+      --fg: #f4f5f7;
+      --fg-70: rgba(244, 245, 247, 0.72);
+      --fg-50: rgba(244, 245, 247, 0.48);
+      --cyan: #38bdf8;
+      --cyan-deep: #0284c7;
+      --amber: #facc15;
+      --ok: #45d483;
+      --danger: #fb7185;
+      --display: "Chakra Petch", system-ui, sans-serif;
+      --font: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-0);
+      font-family: var(--font);
+      color: var(--fg);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+    #viewport {
+      width: 100%;
+      height: 100%;
+      position: fixed;
+      inset: 0;
+      cursor: grab;
+    }
+    #viewport:active { cursor: grabbing; }
+
+    /* ============ FRAMELESS TACTICAL HUD ============ */
+    .hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .panel {
+      background: var(--bg-glass);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    /* Top-Left Frameless Mission & Telemetry Stack (Zero Box Clutter!) */
+    .status-panel {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      backdrop-filter: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 440px;
+    }
+    .title-row {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(7, 9, 14, 0.76);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      pointer-events: auto;
+      width: fit-content;
+    }
+    .title {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--fg);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .title::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+    .fps-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ok);
+      font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding-left: 8px;
+      border-left: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .time-btn {
+      pointer-events: auto;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--fg-70);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: color 0.15s, background 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+    .time-btn:hover {
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--line);
+    }
+    .time-btn.lms-link {
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.32);
+      background: rgba(14, 165, 233, 0.1);
+      text-decoration: none;
+    }
+    .time-btn.lms-link:hover {
+      background: rgba(14, 165, 233, 0.24);
+      color: #fff;
+    }
+
+    /* Frameless Tactical Telemetry Block with Left Accent Rail */
+    .hud-mission-block {
+      padding: 8px 14px 9px 12px;
+      border-left: 2px solid var(--cyan);
+      background: linear-gradient(90deg, rgba(7, 9, 14, 0.78) 0%, rgba(7, 9, 14, 0.48) 72%, transparent 100%);
+      border-radius: 0 8px 8px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-width: 350px;
+    }
+    .rank-line {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--cyan);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      font-weight: 500;
+    }
+    .uptime-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 11.5px;
+      color: var(--fg-70);
+    }
+    .uptime-row strong {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--fg);
+      font-weight: 600;
+    }
+    .bar-bg {
+      width: 100%;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 62%;
+      background: linear-gradient(90deg, var(--cyan), var(--amber));
+      transition: width 0.2s ease;
+    }
+    .stats-grid {
+      display: flex;
+      gap: 18px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--fg-50);
+      padding-top: 2px;
+    }
+    .stats-grid strong {
+      color: var(--fg);
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+    .objective {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--amber);
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      padding-top: 6px;
+      line-height: 1.35;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Minimal Action Chips Row */
+    .hud-btn-row {
+      display: inline-flex;
+      gap: 6px;
+      width: fit-content;
+    }
+    .shop-btn {
+      pointer-events: auto;
+      background: rgba(7, 9, 14, 0.74);
+      border: 1px solid var(--line);
+      color: var(--fg-70);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.16s, color 0.16s, background 0.16s;
+      white-space: nowrap;
+    }
+    .shop-btn:hover {
+      border-color: var(--line-hi);
+      color: var(--fg);
+      background: rgba(14, 165, 233, 0.18);
+    }
+
+    /* Minimap (Clickable Tactical GPS HUD) */
+    .minimap-wrap {
+      padding: 7px 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+      cursor: pointer;
+      pointer-events: auto;
+      background: rgba(7, 9, 14, 0.82);
+      border: 1px solid var(--line);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      transition: border-color 0.18s, transform 0.18s;
+      width: 202px;
+    }
+    .minimap-wrap:hover {
+      border-color: var(--line-hi);
+      transform: translateY(-1px);
+    }
+    .minimap-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .minimap-district {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .minimap-district::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+      flex-shrink: 0;
+    }
+    .minimap-zoom-btn {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--cyan);
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 4px;
+      padding: 1px 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .minimap-zoom-btn:hover { background: rgba(14, 165, 233, 0.32); color: #fff; }
+    #minimap {
+      width: 184px;
+      height: 184px;
+      border-radius: 6px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      display: block;
+    }
+    .minimap-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--fg-50);
+    }
+    .minimap-foot strong { color: var(--amber); font-weight: 600; }
+
+    #bigmap-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.84);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 45;
+      padding: 16px;
+    }
+    #bigmap-modal.open { display: flex; }
+    .bigmap-card {
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 18px;
+      color: var(--fg);
+      max-width: 96vw;
+      max-height: 94vh;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78);
+    }
+    #bigmap-canvas {
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      display: block;
+      cursor: crosshair;
+      max-width: 86vw;
+      max-height: 68vh;
+      width: auto;
+      height: auto;
+    }
+    .bigmap-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--fg-70);
+      justify-content: center;
+    }
+    .bigmap-places {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .bigmap-place-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-2);
+      border: 1px solid var(--line);
+      color: var(--fg);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .bigmap-place-btn:hover { border-color: var(--cyan); background: #171d29; }
+    .bigmap-place-btn.online { border-color: rgba(69, 212, 131, 0.4); opacity: 0.75; }
+    .bigmap-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+      border: 1.5px solid var(--amber);
+      background: var(--bg-0);
+    }
+    .bigmap-place-btn.online .bigmap-badge { border-color: var(--ok); }
+    .map-legend {
+      display: flex;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--fg-50);
+    }
+    .dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-right: 3px;
+      vertical-align: middle;
+    }
+
+    /* Minimal Toast Notification */
+    #hud-toast {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(7, 9, 14, 0.88);
+      border: 1px solid var(--line-hi);
+      color: var(--fg);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      opacity: 0;
+      backdrop-filter: blur(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    #hud-toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Bottom Strip (Slim Collapsible Controls + Sleek Audio/Speedo) */
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .controls-panel {
+      pointer-events: auto;
+      background: rgba(7, 9, 14, 0.72);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 11px;
+      line-height: 1.65;
+      color: var(--fg-70);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .controls-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .controls-extra {
+      display: none;
+      padding-top: 5px;
+      margin-top: 2px;
+      border-top: 1px solid var(--line);
+      color: var(--fg-50);
+    }
+    .controls-panel.expanded .controls-extra { display: block; }
+    .controls-toggle {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--cyan);
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 4px;
+      padding: 1px 6px;
+      cursor: pointer;
+    }
+    .controls-toggle:hover { background: rgba(14, 165, 233, 0.28); color: #fff; }
+    kbd {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 4px;
+      padding: 0 5px;
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--fg);
+      margin-right: 3px;
+    }
+
+    /* Sleek Tactical Interaction Prompt */
+    #hud-prompt {
+      position: fixed;
+      bottom: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(7, 9, 14, 0.88);
+      border: 1px solid var(--line);
+      border-left: 2px solid var(--amber);
+      border-radius: 8px;
+      padding: 8px 16px;
+      text-align: center;
+      min-width: 240px;
+      opacity: 0;
+      backdrop-filter: blur(10px);
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+    #hud-prompt.visible { opacity: 1; }
+    #hud-prompt-text {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--fg);
+    }
+    #hud-progress-wrap {
+      display: none;
+      margin-top: 7px;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    #hud-progress-fill { height: 100%; width: 0%; background: var(--ok); }
+
+    .mode-panel {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(7, 9, 14, 0.76);
+      border: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+    #hud-mode { color: var(--cyan); }
+    #hud-speed {
+      display: none;
+      color: var(--fg);
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      border-left: 1px solid var(--line);
+      padding-left: 10px;
+    }
+
+    /* Troubleshooting Modal Overlay (Unified Obsidian Surface) */
+    #case-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.84);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 18px;
+    }
+    #case-modal.open { display: flex; }
+    .case-card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78);
+      color: var(--fg);
+      user-select: text;
+    }
+    .case-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .case-badge {
+      font-family: var(--mono);
+      background: rgba(14, 165, 233, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 99px;
+      padding: 3px 10px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+    .case-close {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--fg-70);
+      border-radius: 6px;
+      padding: 4px 10px;
+      cursor: pointer;
+      font-family: var(--mono);
+      font-size: 11px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .case-close:hover { background: rgba(255, 255, 255, 0.08); color: var(--fg); }
+    #case-building { font-size: 18px; font-weight: 600; color: var(--fg); margin-bottom: 2px; letter-spacing: -0.02em; }
+    #case-title { font-size: 13px; color: #94a3b8; margin-bottom: 12px; }
+    .evidence-box {
+      background: rgba(30, 41, 59, 0.75);
+      border-left: 3px solid #f59e0b;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .evidence-box p { color: #fef3c7; margin-bottom: 6px; font-weight: 500; }
+    .evidence-box ul { padding-left: 18px; color: #cbd5e1; }
+    .ws-sub { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
+    .cable-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .cable-slot {
+      background: #1e293b;
+      border: 2px solid #334155;
+      border-radius: 8px;
+      padding: 8px 6px;
+      color: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.1s, border-color 0.15s;
+    }
+    .cable-slot:hover { border-color: #38bdf8; }
+    .cable-slot.selected { border-color: #38bdf8; background: #1e3a5f; transform: translateY(-2px); }
+    .pin-num { font-size: 11px; color: #94a3b8; font-weight: 700; }
+    .wire-bar { width: 100%; height: 14px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.35); }
+    .wire-name { font-size: 11px; text-align: center; }
+
+    .device-table {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #1e293b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      color: #cbd5e1;
+    }
+    .device-table b { color: #38bdf8; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .form-grid label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      color: #cbd5e1;
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+    .form-grid input, .form-grid select {
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 7px 9px;
+      color: #f8fafc;
+      font-size: 13px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .port-row {
+      display: flex;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+    }
+    .port-btn {
+      flex: 1;
+      padding: 8px 6px;
+      border-radius: 6px;
+      border: 1px solid #475569;
+      background: #1e293b;
+      color: #cbd5e1;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .port-btn.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    @keyframes pulseHint {
+      0%, 100% { border-color: #facc15; box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.5); }
+      50% { border-color: #fef08a; box-shadow: 0 0 12px rgba(250, 204, 21, 0.75); }
+    }
+    .hint-highlight {
+      animation: pulseHint 0.9s infinite;
+      border-color: #facc15 !important;
+    }
+    .case-feedback { font-size: 12.5px; font-weight: 600; min-height: 18px; margin-bottom: 8px; }
+    .case-feedback.err { color: #fb7185; }
+    .case-feedback.ok { color: #4ade80; }
+    #case-hint {
+      display: none;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.55);
+      color: #fef08a;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .case-actions { display: flex; justify-content: flex-end; gap: 10px; }
+    .btn-primary {
+      background: #0284c7;
+      border: none;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 9px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #0ea5e9; }
+
+    /* Interactive Diagnostic Terminal */
+    .diag-wrap { margin-bottom: 12px; }
+    .diag-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .diag-btn {
+      background: #1e293b;
+      border: 1px solid #38bdf8;
+      color: #7dd3fc;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-family: ui-monospace, Consolas, monospace;
+      cursor: pointer;
+    }
+    .diag-btn:hover { background: #0c4a6e; color: #fff; }
+    .diag-btn.ran { border-color: #2ecc71; color: #86efac; }
+    .cli-input-row { display: flex; gap: 6px; margin-top: 6px; }
+    .cli-input-row input {
+      flex: 1; background: #020617; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.3);
+      border-radius: 6px; padding: 6px 9px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
+    }
+    .pro-tools-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 8px; }
+    .pro-tool-btn {
+      background: rgba(15,23,42,0.88); border: 1px solid rgba(56,189,248,0.35); color: #bae6fd;
+      border-radius: 7px; padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .pro-tool-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .pro-tool-panel {
+      display: none; background: rgba(2,6,23,0.78); border: 1px solid rgba(56,189,248,0.25);
+      border-radius: 9px; padding: 10px; margin-bottom: 10px;
+    }
+    .pro-tool-panel.open { display: block; }
+    .tester-leds { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 8px 0; }
+    .tester-led {
+      text-align: center; padding: 6px 2px; border-radius: 6px; font-size: 11px; font-weight: 700;
+      background: #1e293b; color: #64748b; border: 1px solid #334155; transition: all 0.12s;
+    }
+    .tester-led.pass { background: #14532d; color: #4ade80; border-color: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.45); }
+    .tester-led.fail { background: #450a0a; color: #fb7185; border-color: #ef4444; box-shadow: 0 0 8px rgba(239,68,68,0.45); }
+    .patch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+    .patch-col { display: flex; flex-direction: column; gap: 5px; }
+    .patch-port {
+      background: #0f172a; border: 1px solid #334155; color: #cbd5e1; border-radius: 6px;
+      padding: 5px 8px; font-size: 11.5px; cursor: pointer; text-align: left;
+    }
+    .patch-port.sel { border-color: #facc15; color: #fde047; }
+    .patch-port.patched { border-color: #22c55e; background: rgba(20,83,45,0.45); color: #86efac; }
+    .reboot-bar { height: 7px; background: #1e293b; border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .reboot-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.1s linear; }
+    .wb3d-wrap {
+      position: relative;
+      background: #020617;
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 8px 0 10px;
+    }
+    #wb3d-canvas {
+      width: 100%;
+      height: 195px;
+      display: block;
+      cursor: pointer;
+    }
+    .wb3d-tip {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 6px;
+      background: rgba(2, 6, 23, 0.82);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #e0f2fe;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    /* Full-Screen 3D Hands-On Repair Mode (PC Building Simulator style) */
+    #repair3d-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      background: #060b14;
+      user-select: none;
+    }
+    #repair3d-overlay.open { display: block; }
+    #repair3d-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: pointer;
+    }
+    .r3d-topbar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .r3d-topbar > * { pointer-events: auto; }
+    .r3d-steps {
+      display: flex;
+      gap: 2px;
+      flex-wrap: wrap;
+      background: rgba(8, 10, 15, 0.88);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 4px;
+      backdrop-filter: blur(10px);
+    }
+    .r3d-step {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--fg-50);
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: transparent;
+    }
+    .r3d-step.active { background: var(--cyan); color: #031522; font-weight: 700; }
+    .r3d-step.done { background: rgba(69, 212, 131, 0.14); color: var(--ok); }
+    .r3d-bottombar {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      max-width: 92vw;
+      pointer-events: none;
+    }
+    .r3d-bottombar > * { pointer-events: auto; }
+    .r3d-prompt {
+      background: rgba(8, 10, 15, 0.92);
+      border-left: 3px solid var(--cyan);
+      color: var(--fg);
+      border-radius: 0 6px 6px 0;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      text-align: center;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+    }
+    .r3d-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .r3d-hint {
+      display: none;
+      background: rgba(24, 18, 6, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.5);
+      color: #fde68a;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12px;
+      text-align: center;
+    }
+    .diag-term {
+      background: var(--bg-0);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ok);
+      min-height: 54px;
+      max-height: 105px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.45;
+    }
+
+    /* Cinematic NPC Subtitle Bar */
+    #hud-npc {
+      position: fixed;
+      bottom: 126px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(7, 9, 14, 0.86);
+      border: 1px solid var(--line);
+      border-left: 2px solid var(--cyan);
+      border-radius: 8px;
+      padding: 9px 16px;
+      max-width: 480px;
+      text-align: left;
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      pointer-events: none;
+    }
+    #hud-npc.visible { opacity: 1; }
+    #hud-npc-speaker {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    #hud-npc-quote { font-size: 12.5px; color: var(--fg); line-height: 1.45; }
+
+    /* Unified Obsidian Modals (Shop & Ticket) */
+    #shop-modal, #ticket-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.84);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 32;
+      padding: 18px;
+    }
+    #shop-modal.open, #ticket-modal.open { display: flex; }
+    .shop-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      border-radius: 0;
+      padding: 13px 4px;
+      margin-bottom: 0;
+      transition: background 0.15s;
+    }
+    .shop-item:last-child { border-bottom: 0; }
+    .shop-item:hover { background: rgba(255, 255, 255, 0.03); }
+    .shop-item.owned { background: rgba(69, 212, 131, 0.05); }
+    .shop-name { font-family: var(--display); font-size: 15px; font-weight: 600; color: var(--fg); margin-bottom: 2px; letter-spacing: 0.01em; }
+    .shop-desc { font-size: 12px; color: var(--fg-50); }
+    .btn-buy {
+      background: var(--cyan);
+      border: 0;
+      color: #031522;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 11px;
+      padding: 7px 14px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: filter 0.15s;
+    }
+    .btn-buy:hover { filter: brightness(1.1); }
+    .btn-buy:disabled { background: var(--bg-2); color: var(--fg-50); cursor: default; }
+    .shop-item.owned .btn-buy { background: rgba(69, 212, 131, 0.16); color: var(--ok); }
+
+    /* Cinematic Left-Aligned Flyover Start Screen (Unobstructed 3D NYC Skyline!) */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 0 clamp(24px, 6vw, 72px);
+      background: linear-gradient(95deg, rgba(5, 7, 11, 0.92) 0%, rgba(5, 7, 11, 0.72) 42%, rgba(5, 7, 11, 0.12) 100%);
+      transition: opacity 0.35s ease;
+    }
+    #start-screen.hidden { opacity: 0; pointer-events: none; }
+    .start-card {
+      background: transparent;
+      border: 0;
+      padding: 0;
+      text-align: left;
+      max-width: 440px;
+      width: 100%;
+    }
+    .start-kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--cyan);
+      font-weight: 600;
+      margin-bottom: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .start-kicker::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+    }
+    .start-title {
+      font-size: clamp(32px, 4.4vw, 48px);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+      color: var(--fg);
+      margin-bottom: 12px;
+    }
+    .start-sub { font-size: 14px; color: var(--fg-70); line-height: 1.6; margin-bottom: 18px; }
+    .start-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--amber);
+      border-left: 2px solid var(--amber);
+      background: rgba(250, 204, 21, 0.08);
+      border-radius: 0 6px 6px 0;
+      padding: 8px 12px;
+      margin-bottom: 18px;
+    }
+    .qual-row { display: inline-flex; gap: 4px; padding: 3px; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid var(--line); margin-bottom: 20px; }
+    .qual-btn {
+      background: transparent;
+      border: 0;
+      color: var(--fg-70);
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .qual-btn.active { background: var(--cyan); color: #031522; }
+    .btn-start {
+      width: 100%;
+      background: linear-gradient(180deg, #38bdf8, #0284c7);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #031522;
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 13px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 12px 32px -8px rgba(14, 165, 233, 0.65);
+      transition: transform 0.2s, filter 0.2s;
+    }
+    .btn-start:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport"></div>
+
+  <div id="start-screen">
+    <div class="start-card">
+      <div class="start-kicker">THREE.JS • OPEN WORLD SIMULATOR</div>
+      <div class="start-title">NETTECH // NEW YORK</div>
+      <div class="start-sub">Jelajahi Manhattan &amp; Brooklyn, masuki gedung bermasalah, jalankan diagnostik terminal, dan pulihkan jaringan kota.</div>
+      <div class="start-meta" id="start-highscore">Pangkat: Intern Tech • Rekor: 0 PTS</div>
+      <div style="font-size:11px;color:#94a3b8;margin-bottom:6px">Kualitas Grafik (60 FPS):</div>
+      <div class="qual-row">
+        <button type="button" class="qual-btn" data-q="low">LOW</button>
+        <button type="button" class="qual-btn" data-q="medium">MEDIUM</button>
+        <button type="button" class="qual-btn active" data-q="high">HIGH</button>
+      </div>
+      <button type="button" class="btn-start" id="btn-start-game">MULAI SHIFT</button>
+      <a href="./index.html" style="display:inline-block;margin-top:12px;font-size:12px;color:#94a3b8;text-decoration:none;border-bottom:1px solid rgba(148,163,184,0.35);padding-bottom:2px">← Kembali ke LMS Studio TKJ</a>
+    </div>
+  </div>
+
+  <div id="hud-toast"></div>
+
+  <div id="hud-npc">
+    <div id="hud-npc-speaker"></div>
+    <div id="hud-npc-quote"></div>
+  </div>
+
+  <div id="hud-prompt">
+    <div id="hud-prompt-text"></div>
+    <div id="hud-progress-wrap"><div id="hud-progress-fill"></div></div>
+  </div>
+
+  <div class="hud">
+    <div class="hud-top">
+      <div class="status-panel">
+        <div class="title-row">
+          <span class="title">NETTECH NYC</span>
+          <a href="./index.html" class="time-btn lms-link" title="Kembali ke Dashboard LMS">← LMS</a>
+          <span class="fps-badge">
+            <button type="button" class="time-btn" id="hud-time" title="Ganti Siang/Senja/Malam (T)">SIANG</button>
+            <button type="button" class="time-btn" id="hud-weather" title="Ganti Cuaca (R)">CERAH</button>
+            <button type="button" class="time-btn" id="hud-quality" title="Ganti Kualitas Grafik">HIGH</button>
+            <span id="hud-fps">60 FPS</span>
+          </span>
+        </div>
+
+        <div class="hud-mission-block">
+          <div class="rank-line" id="hud-rank">Shift #1 • Intern Tech</div>
+          <div class="uptime-row">
+            <span>Uptime Jaringan Kota</span>
+            <strong id="hud-uptime">63%</strong>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" id="hud-uptime-bar"></div></div>
+          <div class="stats-grid">
+            <span>SELESAI<strong id="hud-repaired">0/6 Gedung</strong></span>
+            <span>SKOR<strong id="hud-score">0</strong></span>
+          </div>
+          <div class="objective" id="hud-objective">Mencari gangguan jaringan...</div>
+        </div>
+
+        <div class="hud-btn-row">
+          <button type="button" class="shop-btn" id="hud-ticket-btn">Tiket [Tab]</button>
+          <button type="button" class="shop-btn" id="hud-shop-btn">Upgrade [U]</button>
+          <button type="button" class="shop-btn" id="hud-free-btn" title="Toggle Mode Testing Bebas vs Kampanye Ketat">Testing: BEBAS [B]</button>
+        </div>
+      </div>
+
+      <div class="minimap-wrap" id="minimap-wrap" title="Klik untuk memperbesar Peta NYC">
+        <div class="minimap-head">
+          <span class="minimap-district" id="minimap-district">MANHATTAN</span>
+          <button type="button" class="minimap-zoom-btn" id="minimap-zoom-btn" title="Ganti mode Zoom GPS / Peta Penuh">GPS</button>
+        </div>
+        <canvas id="minimap" width="368" height="368"></canvas>
+        <div class="minimap-foot">
+          <span id="minimap-dist">Target: <strong>—</strong></span>
+          <span style="color:#7dd3fc">Peta Penuh ⤢</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="controls-panel" id="controls-panel">
+        <div class="controls-summary">
+          <span><kbd>WASD</kbd>Gerak</span>
+          <span><kbd>F</kbd>Van</span>
+          <span><kbd>E</kbd>Aksi</span>
+          <span><kbd>V</kbd>Kamera</span>
+          <span><kbd>P</kbd>Drone</span>
+          <button type="button" class="controls-toggle" onclick="document.getElementById('controls-panel').classList.toggle('expanded')">? Semua Kontrol</button>
+        </div>
+        <div class="controls-extra">
+          <kbd>Shift</kbd>Lari &nbsp; <kbd>Space</kbd>Lompat/Rem &nbsp; <kbd>T</kbd>Waktu &nbsp; <kbd>R</kbd>Cuaca &nbsp; <kbd>Tab</kbd>Tiket &nbsp; <kbd>U</kbd>Upgrade &nbsp; <kbd>H</kbd>Klakson &nbsp; <kbd>N</kbd>Lagu &nbsp; <kbd>M</kbd>Mute
+        </div>
+      </div>
+
+      <div class="mode-panel">
+        <button type="button" class="time-btn" id="hud-radio" style="color:var(--cyan)" title="Ganti Backsound (N)">♪ Radio NYC [N]</button>
+        <span id="hud-mode">JALAN KAKI</span>
+        <span id="hud-speed">0 km/j</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="repair3d-overlay">
+    <canvas id="repair3d-canvas"></canvas>
+    <div class="r3d-topbar">
+      <div class="r3d-steps" id="r3d-steps">
+        <span class="r3d-step active" data-step="1">1. Kupas Kabel</span>
+        <span class="r3d-step" data-step="2">2. Susun T568B</span>
+        <span class="r3d-step" data-step="3">3. Pasang RJ45</span>
+        <span class="r3d-step" data-step="4">4. Tang Crimp</span>
+        <span class="r3d-step" data-step="5">5. Uji LAN Tester</span>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="case-close" id="r3d-hint-btn">💡 Hint T568B</button>
+        <button type="button" class="case-close" id="r3d-close">Keluar (Esc)</button>
+      </div>
+    </div>
+    <div class="r3d-bottombar">
+      <div class="r3d-hint" id="r3d-hint"></div>
+      <div class="r3d-prompt" id="r3d-prompt">Klik Kabel LAN Biru (atau Tang Pengupas kuning) untuk mengupas jaket kabel!</div>
+      <div class="r3d-actions">
+        <button type="button" class="btn-primary" id="r3d-next-btn" style="display:none">Lanjut: Pasang Konektor RJ45 →</button>
+        <button type="button" class="case-close" id="r3d-retry-btn" style="display:none">↺ Perbaiki Urutan Kabel</button>
+        <span style="font-size:11px;color:#94a3b8;align-self:center;background:rgba(2,6,23,0.75);padding:4px 8px;border-radius:6px">Klik kanan + geser: Putar kamera meja 3D</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="case-modal">
+    <div class="case-card">
+      <div class="case-head">
+        <span class="case-badge" id="case-level">Level 1</span>
+        <button class="case-close" id="case-close" type="button">Tutup (Esc)</button>
+      </div>
+      <div id="case-building">Gedung</div>
+      <div id="case-title">Judul Kasus</div>
+
+      <div class="evidence-box">
+        <p id="case-narrative"></p>
+        <ul id="case-evidence"></ul>
+      </div>
+
+      <div class="diag-wrap">
+        <div class="diag-btns" id="case-diag-btns"></div>
+        <div class="diag-term" id="case-terminal"></div>
+        <div class="cli-input-row">
+          <input id="case-cli-input" type="text" placeholder="Ketik perintah CLI: ping / ipconfig / tracert / show status / help (Enter)" />
+          <button type="button" class="pro-tool-btn" id="case-cli-run">Jalankan</button>
+        </div>
+      </div>
+
+      <div class="pro-tools-bar">
+        <button type="button" class="pro-tool-btn" id="btn-tool-tester">🔌 LAN Cable Tester (Pin 1–8)</button>
+        <button type="button" class="pro-tool-btn" id="btn-tool-patch">🔀 Patch Panel &amp; Reboot AP</button>
+      </div>
+
+      <div class="pro-tool-panel" id="panel-tool-tester">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#cbd5e1">
+          <span><b>LAN Cable Tester</b> — Uji kontinuitas Pin 1–8 secara langsung</span>
+          <button type="button" class="pro-tool-btn" id="btn-run-tester">▶ Tes Pin 1–8</button>
+        </div>
+        <div class="tester-leds" id="tester-leds"></div>
+        <div id="tester-status" style="font-size:11.5px;color:#94a3b8">Klik "Tes Pin 1–8" untuk memindai kabel.</div>
+      </div>
+
+      <div class="pro-tool-panel" id="panel-tool-patch">
+        <div style="font-size:12px;color:#cbd5e1;margin-bottom:4px">
+          <b>Patch Panel &amp; Reset Access Point</b> — Klik Port Switch lalu klik Wall Jack yang cocok, atau reboot AP jika overheat:
+        </div>
+        <div class="patch-grid" id="patch-grid"></div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+          <button type="button" class="pro-tool-btn" id="btn-reboot-ap">🔄 Reboot Access Point / Router</button>
+          <span id="ap-reboot-status" style="font-size:11.5px;color:#94a3b8">Status AP: Siaga</span>
+        </div>
+        <div class="reboot-bar"><div class="reboot-fill" id="ap-reboot-fill"></div></div>
+      </div>
+
+      <div class="wb3d-wrap">
+        <canvas id="wb3d-canvas" width="560" height="195"></canvas>
+        <div class="wb3d-tip" id="wb3d-tip">Klik langsung objek 3D di atas (kabel, port, antena, atau saklar) untuk berinteraksi!</div>
+      </div>
+
+      <div id="case-workspace"></div>
+      <div id="case-feedback" class="case-feedback"></div>
+      <div id="case-hint"></div>
+
+      <div class="case-actions">
+        <button class="btn-primary" id="case-submit" type="button">Terapkan &amp; Uji</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="shop-modal">
+    <div class="case-card" style="max-width:540px">
+      <div class="case-head">
+        <span class="case-badge" id="shop-score">0 PTS</span>
+        <button class="case-close" id="shop-close" type="button">Tutup (Esc / U)</button>
+      </div>
+      <div style="font-size:18px;font-weight:700;margin-bottom:4px">Toko Upgrade Teknisi NYC</div>
+      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:14px">Gunakan skor hasil perbaikan untuk meningkatkan mobil servis &amp; peralatan diagnostik.</div>
+      <div id="shop-list"></div>
+    </div>
+  </div>
+
+  <div id="bigmap-modal">
+    <div class="bigmap-card">
+      <div class="case-head" style="margin-bottom:0">
+        <span class="case-badge">PETA INTERAKTIF NEW YORK CITY</span>
+        <span style="font-size:12px;color:#94a3b8">Klik ikon Gedung pada peta untuk mengunci GPS</span>
+        <button class="case-close" id="bigmap-close" type="button">Tutup (Esc)</button>
+      </div>
+      <canvas id="bigmap-canvas" width="560" height="520"></canvas>
+      <div class="bigmap-places" id="bigmap-places"></div>
+      <div class="bigmap-legend">
+        <span><i class="dot" style="background:#facc15;transform:rotate(45deg);border-radius:1px"></i> Gedung Bermasalah</span>
+        <span><i class="dot" style="background:#2ecc71;transform:rotate(45deg);border-radius:1px"></i> Gedung Online</span>
+        <span><i class="dot" style="background:#ff4757"></i> Menara Gangguan</span>
+        <span><i class="dot" style="background:#38bdf8;border-radius:1px"></i> Mobil Servis</span>
+        <span><i class="dot" style="background:#ffffff"></i> Posisi Pemain</span>
+        <span><i class="dot" style="background:#e2c99b"></i> Jembatan Penghubung</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="ticket-modal">
+    <div class="case-card" style="max-width:560px">
+      <div class="case-head">
+        <span class="case-badge">DISPATCH NYC</span>
+        <button class="case-close" id="ticket-close" type="button">Tutup (Esc / Tab)</button>
+      </div>
+      <div style="font-size:18px;font-weight:700;margin-bottom:4px">Daftar Tiket Gangguan Gedung</div>
+      <div style="font-size:12.5px;color:#94a3b8;margin-bottom:14px">Pilih gedung bermasalah untuk mengunci Panah GPS 3D langsung ke lokasinya.</div>
+      <div id="ticket-list"></div>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

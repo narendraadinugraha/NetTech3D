@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NETTECH 3D · LMS Praktikum TKJ &amp; Simulator Kota New York</title>
+<meta name="description" content="Platform LMS Praktikum TKJ Troubleshooting Jaringan terintegrasi dengan Simulator Open-World 3D New York.">
+<meta name="theme-color" content="#07080b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 7l-6 20h12L16 7z' fill='none' stroke='%2338bdf8' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12 18h8M10.5 23h11' stroke='%2338bdf8' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='6' r='2.6' fill='%23facc15'/%3E%3Cpath d='M9.5 10.5a9 9 0 0 1 0-7M22.5 10.5a9 9 0 0 0 0-7' fill='none' stroke='%230ea5e9' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lumen/css/style.css">
+<script>document.documentElement.classList.add('js')</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+
+<!-- Persistent full-viewport WebGL 3D scene from Lumen (js/scene.js) -->
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ============ FLOATING GLASS NAV ============ -->
+<header class="nav" id="nav">
+  <a href="#top" class="brand" aria-label="NETTECH 3D Home">
+    <svg class="brand-mark" viewBox="0 0 32 32" fill="none">
+      <path d="M16 8 10 27h12L16 8Z" stroke="url(#ntMark)" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M12.2 19h7.6M10.8 23.5h10.4" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M10.2 11.2a8.2 8.2 0 0 1 0-6.8M21.8 11.2a8.2 8.2 0 0 0 0-6.8" stroke="#0ea5e9" stroke-width="1.7" stroke-linecap="round"/>
+      <circle cx="16" cy="6.5" r="2.6" fill="#facc15"/>
+      <defs><linearGradient id="ntMark" x1="10" y1="6" x2="22" y2="27"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#0284c7"/></linearGradient></defs>
+    </svg>
+    NETTECH 3D
+  </a>
+  <nav class="nav-links" aria-label="Navigasi LMS">
+    <a href="#console">Dashboard</a>
+    <a href="#kurikulum">Kurikulum</a>
+    <a href="#evaluasi">Evaluasi</a>
+    <a href="#rapor">Rapor</a>
+    <a href="#toolkit">Toolkit</a>
+  </nav>
+  <div class="nav-cta">
+    <a href="#profil" class="link" id="nav-student-name" title="Buka Profil Teknisi">Teknisi TKJ</a>
+    <a href="./game.html" class="btn btn-primary btn-sm magnetic">Masuk Lab 3D</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ============ HERO ============ -->
+<section class="hero" data-gl>
+  <div class="wrap hero-inner">
+    <div class="hero-copy">
+      <a href="#kurikulum" class="launch" data-hero-fade><b>TKJ 3D</b> Kurikulum Troubleshooting · 6 Gedung NYC + 2 BTS Gunung
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3.5 10.5 8 6 12.5"/></svg></a>
+      <h1 class="display">Troubleshooting jaringan dalam <em>dunia 3D.</em></h1>
+      <p class="lead" data-hero-fade>Pelajari 7 bab kurikulum TKJ, ukur kemampuan awal lewat Pre-Test, lalu terjun langsung ke simulator kota New York 3D — dari crimping T568B, rak server 42U, fusion splicing fiber, hingga pointing antena BTS gunung.</p>
+      <div class="hero-ctas" data-hero-fade>
+        <a href="./game.html" class="btn btn-primary btn-lg magnetic">Launch Lab 3D NYC
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <a href="#evaluasi" class="btn btn-ghost btn-lg">Mulai Pre-Test</a>
+      </div>
+    </div>
+
+    <!-- Live Synced LMS & 3D Game Telemetry Strip -->
+    <div class="telemetry" data-hero-fade>
+      <div><span><i class="live"></i>Skor Praktikum 3D</span><b id="hero-score">0<small> PTS</small></b></div>
+      <div><span>Nilai Pre-Test</span><b id="hero-pre">—</b></div>
+      <div><span>Nilai Post-Test</span><b id="hero-post">—</b></div>
+      <div><span>Kurikulum Selesai</span><b id="hero-mods">0<small> / 7 Bab</small></b></div>
+    </div>
+  </div>
+  <div class="scroll-cue" aria-hidden="true"><i></i>Scroll</div>
+</section>
+
+<!-- ============ MARQUEE ============ -->
+<section class="logos" data-gl aria-label="Kompetensi TKJ">
+  <p>Kompetensi standar industri Teknik Komputer &amp; Jaringan yang dipraktikkan langsung</p>
+  <div class="marquee">
+    <div class="marquee-track">
+      <span class="logo">CAT6 T568B</span>
+      <span class="logo serif" style="font-size:25px">PoE 48V Wireless</span>
+      <span class="logo" style="letter-spacing:.1em;font-size:16px;font-weight:600">42U CORE SWITCH</span>
+      <span class="logo">10G SFP+ FIBER</span>
+      <span class="logo serif" style="font-size:24px">Fusion Splicer</span>
+      <span class="logo">BGP FAILOVER</span>
+      <span class="logo">MICROWAVE BTS</span>
+      <span class="logo">NYC 3D FIELD LAB</span>
+      <span class="logo" aria-hidden="true">CAT6 T568B</span>
+      <span class="logo serif" aria-hidden="true" style="font-size:25px">PoE 48V Wireless</span>
+      <span class="logo" aria-hidden="true" style="letter-spacing:.1em;font-size:16px;font-weight:600">42U CORE SWITCH</span>
+      <span class="logo" aria-hidden="true">10G SFP+ FIBER</span>
+      <span class="logo serif" aria-hidden="true" style="font-size:24px">Fusion Splicer</span>
+      <span class="logo" aria-hidden="true">BGP FAILOVER</span>
+      <span class="logo" aria-hidden="true">MICROWAVE BTS</span>
+      <span class="logo" aria-hidden="true">NYC 3D FIELD LAB</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MORPH (Pinned 3D Scroll Story) ============ -->
+<section class="morph" id="platform" data-gl>
+  <div class="wrap morph-inner">
+    <div class="stages">
+      <div class="stage on" data-stage="0">
+        <span class="num">01 / Pahami teori &amp; topologi</span>
+        <h3>Kurikulum TKJ. <em>Terstruktur.</em></h3>
+        <p>Setiap gejala kerusakan jaringan dibedah mulai dari Layer 1 fisik, PoE, Switching Loop, hingga Optical RX dBm dan BGP Failover.</p>
+        <div class="chips"><span class="chip"><i></i>T568B</span><span class="chip"><i></i>PoE &amp; Wi-Fi</span><span class="chip"><i></i>SFP+ Fiber</span><span class="chip"><i></i>BGP Router</span></div>
+      </div>
+      <div class="stage" data-stage="1">
+        <span class="num">02 / Terjun ke kota New York 3D</span>
+        <h3>6 gedung. <em>2 menara gunung.</em></h3>
+        <p>Kendarai mobil servis van melintasi Manhattan, Brooklyn, Queens, New Jersey, The Bronx, hingga Puncak Bear Mountain &amp; Palisades.</p>
+        <div class="stat"><b>100%</b><span>praktek perbaikan 3D<br>hands-on layar penuh</span></div>
+      </div>
+      <div class="stage" data-stage="2">
+        <span class="num">03 / Evaluasi &amp; sertifikasi</span>
+        <h3>Pre-Test hingga <em>sertifikat digital.</em></h3>
+        <p>Ukur kenaikan nilai dari Pre-Test ke Post-Test, pantau skor praktikum 3D otomatis, dan cetak sertifikat kompetensi TKJ siap PDF.</p>
+        <div class="stat"><b>CSV</b><span>ekspor rekap nilai<br>otomatis untuk guru</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="hud" aria-hidden="true">
+    <span class="tag" data-hud="0" style="left:-6%;top:6%"><i style="background:var(--accent)"></i><b>T568B Pin 1–8</b> PASS</span>
+    <span class="tag" data-hud="0" style="right:-4%;bottom:6%"><i></i><b>Optical RX</b> −4.2 dBm</span>
+    <span class="tag" data-hud="1" style="left:0;top:22%"><i></i><b>Manhattan</b> 3 gedung</span>
+    <span class="tag" data-hud="1" style="right:2%;top:40%"><i></i><b>Bear Mountain</b> BTS +34 m</span>
+    <span class="tag" data-hud="1" style="left:12%;bottom:12%"><i></i><b>Brooklyn</b> Fiber SFP+</span>
+    <span class="tag warm" data-hud="2" style="left:2%;top:14%"><i></i><b>Arc Fuse</b> 0.02 dB Loss</span>
+    <span class="tag" data-hud="2" style="right:0;bottom:16%"><i></i>BGP Peering <b>Established</b></span>
+  </div>
+  <div class="rail" aria-hidden="true"><span id="railNum">01</span><span class="rail-bar"><i id="railBar"></i></span><span>03</span></div>
+</section>
+
+<!-- ============ BENTO FEATURES ============ -->
+<section class="features solid edge" id="features">
+  <div class="wrap">
+    <div class="sec-head split">
+      <h2 class="h2" data-split>Dari teori kelas hingga <em>lapangan nyata.</em></h2>
+      <p class="lead" data-reveal-one>Simulasi perangkat jaringan 3D, terminal CLI diagnostik, dan penilaian otomatis berjalan menyatu di browser.</p>
+    </div>
+
+    <div class="bento" data-reveal>
+      <article class="cell spot s4">
+        <div class="lat">
+          <div class="panel lat-chart">
+            <div class="lat-top">
+              <div><span>Ping Gateway NYC, live</span><br><b id="latNum">38<small>ms</small></b></div>
+              <span class="pill-ok"><i class="live"></i>Backbone NYC stabil</span>
+            </div>
+            <svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+              <defs><linearGradient id="latFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0ea5e9" stop-opacity=".35"/><stop offset="1" stop-color="#0ea5e9" stop-opacity="0"/></linearGradient></defs>
+              <path id="latArea" fill="url(#latFill)"/>
+              <path id="latLine" fill="none" stroke="#38bdf8" stroke-width="2" vector-effect="non-scaling-stroke"/>
+            </svg>
+          </div>
+          <ul class="panel regions">
+            <li>Manhattan Core <span>7 ms</span><em style="--w:22%"></em></li>
+            <li>Brooklyn DUMBO <span>11 ms</span><em style="--w:32%"></em></li>
+            <li>Jersey Exchange <span>9 ms</span><em style="--w:26%"></em></li>
+            <li>Bronx Broadcast <span>12 ms</span><em style="--w:34%"></em></li>
+            <li>Bear Mtn BTS <span>14 ms</span><em style="--w:40%"></em></li>
+          </ul>
+        </div>
+        <div class="txt"><h3>Diagnostik real-time lintas wilayah</h3><p>Pantau koneksi antar pulau New York dan selesaikan tiket gangguan gedung demi gedung.</p></div>
+      </article>
+
+      <article class="cell spot s2">
+        <div class="ring-wrap"><div class="ring">
+          <svg viewBox="0 0 160 160" aria-hidden="true">
+            <circle cx="80" cy="80" r="70" fill="none" stroke="rgb(255 255 255/.07)" stroke-width="10"/>
+            <circle class="ring-arc" cx="80" cy="80" r="70" fill="none" stroke="url(#ringG)" stroke-width="10" stroke-linecap="round"/>
+            <defs><linearGradient id="ringG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#facc15"/><stop offset="1" stop-color="#0ea5e9"/></linearGradient></defs>
+          </svg>
+          <div class="val"><div><b>99.9%</b><span>target uptime kota</span></div></div>
+        </div></div>
+        <div class="txt"><h3>Uptime jaringan NYC</h3><p>Setiap perbaikan 3D memulihkan uptime kota secara langsung.</p></div>
+      </article>
+
+      <article class="cell spot s2">
+        <div class="panel router">
+          <svg viewBox="0 0 300 180" aria-hidden="true">
+            <path id="w1" class="wire" d="M76 32 C 110 32, 105 90, 128 90"/>
+            <path id="w2" class="wire" d="M76 90 L 128 90"/>
+            <path id="w3" class="wire" d="M76 148 C 110 148, 105 90, 128 90"/>
+            <path id="w4" class="wire" d="M172 90 C 195 90, 190 32, 224 32"/>
+            <path id="w5" class="wire" d="M172 90 L 224 90"/>
+            <path id="w6" class="wire" d="M172 90 C 195 90, 190 148, 224 148"/>
+            <g class="node"><rect x="10" y="20" width="66" height="24" rx="7"/><text x="43" y="36" text-anchor="middle">T568B</text></g>
+            <g class="node"><rect x="10" y="78" width="66" height="24" rx="7"/><text x="43" y="94" text-anchor="middle">PoE AP</text></g>
+            <g class="node"><rect x="10" y="136" width="66" height="24" rx="7"/><text x="43" y="152" text-anchor="middle">42U SW</text></g>
+            <g class="node hub"><rect x="128" y="70" width="44" height="40" rx="10"/><circle cx="150" cy="90" r="7" fill="none" stroke="#38bdf8" stroke-width="2"/><circle cx="150" cy="90" r="2.5" fill="#facc15"/></g>
+            <g class="node"><rect x="224" y="20" width="66" height="24" rx="7"/><text x="257" y="36" text-anchor="middle">SFP+</text></g>
+            <g class="node"><rect x="224" y="78" width="66" height="24" rx="7"/><text x="257" y="94" text-anchor="middle">BGP</text></g>
+            <g class="node"><rect x="224" y="136" width="66" height="24" rx="7"/><text x="257" y="152" text-anchor="middle">BTS 5G</text></g>
+            <circle r="3" fill="#facc15"><animateMotion dur="2.4s" repeatCount="indefinite" begin="0s"><mpath href="#w1"/></animateMotion></circle>
+            <circle r="3" fill="#facc15"><animateMotion dur="2.4s" repeatCount="indefinite" begin=".8s"><mpath href="#w2"/></animateMotion></circle>
+            <circle r="3" fill="#facc15"><animateMotion dur="2.4s" repeatCount="indefinite" begin="1.6s"><mpath href="#w3"/></animateMotion></circle>
+            <circle r="3" fill="#38bdf8"><animateMotion dur="2.4s" repeatCount="indefinite" begin=".4s"><mpath href="#w4"/></animateMotion></circle>
+            <circle r="3" fill="#38bdf8"><animateMotion dur="2.4s" repeatCount="indefinite" begin="1.2s"><mpath href="#w5"/></animateMotion></circle>
+            <circle r="3" fill="#38bdf8"><animateMotion dur="2.4s" repeatCount="indefinite" begin="2s"><mpath href="#w6"/></animateMotion></circle>
+          </svg>
+        </div>
+        <div class="txt"><h3>Alur topologi lengkap</h3><p>Dari kabel klien sampai backbone fiber dan link microwave.</p></div>
+      </article>
+
+      <article class="cell spot s2">
+        <div class="panel code" id="codeType" aria-label="CLI diagnostics"></div>
+        <div class="txt"><h3>Diagnostik CLI &amp; Alat 3D</h3><p>Kombinasi perintah terminal dan simulasi hardware fisik.</p></div>
+      </article>
+
+      <article class="cell spot s2">
+        <div class="panel" style="flex:1;display:flex;flex-direction:column">
+          <div class="bars" id="bars"></div>
+          <div class="bars-meta"><span>Throughput Backbone</span><b>10G → 100G</b></div>
+        </div>
+        <div class="txt"><h3>Skala enterprise</h3><p>Belajar troubleshooting jaringan dari sekolah sampai bursa keuangan.</p></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ GALERI MEDAN TUGAS 3D (IN-GAME SCREENSHOTS) ============ -->
+<section class="lms-sec solid alt" id="galeri">
+  <div class="wrap">
+    <div class="sec-head split">
+      <div>
+        <span class="eyebrow">Galeri Medan Tugas 3D</span>
+        <h2 class="h2" data-split>Cuplikan langsung <em>dunia New York 3D.</em></h2>
+      </div>
+      <p class="lead">Tangkapan layar asli dari simulator NETTECH 3D — dari mobil servis van di jalan raya Manhattan, ruang server kaca indoor, hingga menara BTS 5G puncak gunung.</p>
+    </div>
+
+    <div class="gal-grid" data-reveal>
+      <a href="./game.html" class="gal-card">
+        <div class="gal-media">
+          <img src="lumen/img/shot-nyc.jpg" alt="Mobil Servis Van di jalan raya New York City 3D" loading="lazy">
+          <span class="gal-tag"><i></i>OPEN-WORLD NYC</span>
+        </div>
+        <div class="gal-cap">
+          <h3>Patroli Mobil Servis Van &amp; Lalu Lintas</h3>
+          <p>Berkendara melintasi jembatan penghubung 5 wilayah New York dengan siklus cuaca pagi–malam, taksi kuning, bus kota, dan sistem navigasi GPS.</p>
+          <div class="gal-foot"><span>Manhattan · Brooklyn · Queens · NJ · Bronx</span><span>Coba di 3D →</span></div>
+        </div>
+      </a>
+
+      <a href="./game.html" class="gal-card">
+        <div class="gal-media">
+          <img src="lumen/img/shot-noc.jpg" alt="Interior Ruang Server dan Teknisi Jaringan 3D" loading="lazy">
+          <span class="gal-tag"><i></i>INDOOR 3D LAB</span>
+        </div>
+        <div class="gal-cap">
+          <h3>Interior Gedung &amp; Perbaikan Hands-On 3D</h3>
+          <p>Masuk ke 6 interior gedung berbeda (Sekolah, Kafe, Kantor, Klinik, Bursa, Stasiun TV) untuk crimping T568B, rak server 42U, SFP+, hingga Fusion Splicing.</p>
+          <div class="gal-foot"><span>6 Skenario Kampanye Bertahap</span><span>Masuk Gedung →</span></div>
+        </div>
+      </a>
+
+      <a href="./game.html" class="gal-card">
+        <div class="gal-media">
+          <img src="lumen/img/shot-bts.jpg" alt="Menara BTS 5G di Puncak Bear Mountain 3D" loading="lazy">
+          <span class="gal-tag"><i></i>MOUNTAIN BTS 5G</span>
+        </div>
+        <div class="gal-cap">
+          <h3>Puncak Bear Mountain &amp; Palisades BTS</h3>
+          <p>Daki jalur pegunungan berliku dengan air terjun 3D, danau alpine, lalu kalibrasi antena microwave point-to-point hingga RSSI −44 dBm terkunci.</p>
+          <div class="gal-foot"><span>Bonus +650 PTS · Drone Mode [P]</span><span>Kalibrasi BTS →</span></div>
+        </div>
+      </a>
+
+      <a href="./game.html" class="gal-card">
+        <div class="gal-media">
+          <img src="lumen/img/shot-map.jpg" alt="Peta Interaktif 5 Wilayah New York City dan Sistem GPS" loading="lazy">
+          <span class="gal-tag"><i></i>LIVE GPS MAP</span>
+        </div>
+        <div class="gal-cap">
+          <h3>Peta Interaktif 5 Wilayah &amp; Sistem GPS</h3>
+          <p>Klik ikon gedung mana saja di peta untuk mengunci panah GPS otomatis, memantau menara gangguan, dan melacak posisi mobil servis secara real-time.</p>
+          <div class="gal-foot"><span>Manhattan · Brooklyn · Queens · NJ · Bronx</span><span>Buka Peta 3D →</span></div>
+        </div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIVE DASHBOARD CONSOLE (Synced with 3D Game!) ============ -->
+<section class="console solid" id="console">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="eyebrow">Dashboard Teknisi</span>
+      <h2 class="h2" data-split>Satu konsol untuk <em>seluruh progres.</em></h2>
+      <p class="lead" data-reveal-one>Skor game 3D, gedung yang sudah online, serta nilai Pre-Test dan Post-Test tersinkron otomatis di sini.</p>
+    </div>
+
+    <div class="mock-stage">
+      <div class="mock" id="mock">
+        <div class="mock-bar"><i></i><i></i><i></i>
+          <span class="mock-url"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>console.nettech3d.id/tkj/dashboard</span>
+        </div>
+        <div class="mock-body">
+          <aside class="mock-side">
+            <div class="ws"><i></i><span id="console-student">Teknisi TKJ</span></div>
+            <a class="act" href="#console">Dashboard</a>
+            <a href="#kurikulum">Kurikulum (7)</a>
+            <a href="#evaluasi">Pre &amp; Post-Test</a>
+            <a href="#rapor">Rapor &amp; Sertifikat</a>
+            <a href="#toolkit">Toolkit CLI</a>
+            <div class="sep"></div>
+            <small>AKSI CEPAT</small>
+            <a href="./game.html" style="color:var(--accent-2)">▶ Masuk Lab 3D</a>
+            <a href="#profil">Edit Profil</a>
+          </aside>
+          <div class="mock-main">
+            <div class="mock-h"><h4>Status Praktikum <span id="console-rank">Intern Tech</span></h4><div class="mock-tabs"><span class="act">LIVE SYNC</span></div></div>
+            <div class="kpis">
+              <div class="kpi"><span>Skor Lab 3D</span><b id="con-score">0 PTS</b><em id="con-repaired">0/6 Gedung</em></div>
+              <div class="kpi"><span>Pre-Test</span><b id="con-pre">—</b><em>Diagnostik</em></div>
+              <div class="kpi"><span>Post-Test</span><b id="con-post">—</b><em>Sertifikasi</em></div>
+              <div class="kpi"><span>Kurikulum</span><b id="con-mods">0/7</b><em>Bab Selesai</em></div>
+            </div>
+            <div class="chart-card">
+              <header><b>Aktivitas Jaringan Kota NYC</b><div class="legend"><span><i style="background:#0ea5e9"></i>Manhattan</span><span><i style="background:#facc15"></i>Brooklyn/NJ</span><span><i style="background:#64748b"></i>Bronx/BTS</span></div></header>
+              <svg id="trafficChart" viewBox="0 0 800 170" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </div>
+            <div class="con-split">
+              <div class="nyc-map-box">
+                <header><b>Peta Topologi Live NYC</b><span id="nyc-map-status" style="font-family:var(--mono);font-size:11px;color:var(--accent-2)">6 Gedung · 2 BTS</span></header>
+                <div id="nyc-topo-svg"></div>
+              </div>
+              <div class="van-upg-card">
+                <header><b>Mobil Servis Van &amp; Upgrade [U]</b><span style="font-family:var(--mono);font-size:11px;color:var(--accent-gold)">SYNC SAVE</span></header>
+                <div class="van-upg-list" id="van-upgrades-list"></div>
+              </div>
+            </div>
+            <div class="table" id="console-buildings-table"></div>
+          </div>
+        </div>
+        <div class="mock-fade"></div>
+      </div>
+      <div class="float f1" data-speed="1.4"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5 6.5 12 13 4.5"/></svg></span><div><b>Sinkronisasi Otomatis</b><span>Progres Game 3D langsung masuk rapor</span></div></div>
+      <div class="float f2" data-speed="-1.2"><span class="ic warm"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 13V3M4 7l4-4 4 4"/></svg></span><div><b>Siap Praktik 3D</b><span>Klik Masuk Lab 3D kapan saja</span></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 1. KURIKULUM TKJ (7 BAB INTERAKTIF) ============ -->
+<section class="lms-sec solid alt" id="kurikulum">
+  <div class="wrap">
+    <div class="sec-head split">
+      <div>
+        <span class="eyebrow">Kurikulum TKJ</span>
+        <h2 class="h2" data-split>7 Bab Troubleshooting <em>siap praktik.</em></h2>
+      </div>
+      <p class="lead">Pilih bab di sebelah kiri untuk membaca diagram topologi, poin inti kerusakan, dan perintah CLI, lalu langsung praktik di gedung 3D terkait.</p>
+    </div>
+    <div class="lms-grid-2">
+      <div class="lms-mod-list" id="curriculum-list"></div>
+      <article class="lms-card" id="curriculum-reader"></article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. PRE-TEST & POST-TEST ============ -->
+<section class="lms-sec solid" id="evaluasi">
+  <div class="wrap">
+    <div class="sec-head split">
+      <div>
+        <span class="eyebrow">Evaluasi Kompetensi</span>
+        <h2 class="h2" data-split>Pre-Test &amp; <em>Post-Test TKJ.</em></h2>
+      </div>
+      <p class="lead">10 soal studi kasus jaringan ber-timer lengkap dengan pembahasan instan dan perbandingan kenaikan skor.</p>
+    </div>
+
+    <div class="lms-test-grid">
+      <div class="lms-card lms-row-between">
+        <div>
+          <div class="lms-reader-kicker">Evaluasi Awal</div>
+          <div style="font-size:18px;font-weight:500">Pre-Test Diagnostik TKJ</div>
+          <div style="font-size:13px;color:var(--fg-50)">Kerjakan sebelum memulai praktik di Lab 3D</div>
+        </div>
+        <div style="text-align:right">
+          <div class="lms-score-big" id="pre-score-card">—</div>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-start-pre" style="margin-top:8px">Mulai Pre-Test</button>
+        </div>
+      </div>
+
+      <div class="lms-card lms-row-between">
+        <div>
+          <div class="lms-reader-kicker">Evaluasi Akhir</div>
+          <div style="font-size:18px;font-weight:500">Post-Test Sertifikasi TKJ</div>
+          <div style="font-size:13px;color:var(--fg-50)">10 soal acak untuk mengukur kenaikan kompetensi</div>
+        </div>
+        <div style="text-align:right">
+          <div class="lms-score-big" id="post-score-card">—</div>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-start-post" style="margin-top:8px">Mulai Post-Test</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lms-card" id="quiz-stage">
+      <div style="font-size:17px;font-weight:500;margin-bottom:6px">Pilih Pre-Test atau Post-Test di atas untuk memulai</div>
+      <p style="color:var(--fg-60);font-size:14.5px">Setiap sesi berisi 10 soal pilihan ganda berbasis gejala nyata jaringan (Layer 1–4, PoE, Switching Loop, Fiber Optik SFP+, Fusion Splicing, BGP, dan Microwave BTS).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. RAPOR & SERTIFIKAT DIGITAL ============ -->
+<section class="lms-sec solid alt" id="rapor">
+  <div class="wrap">
+    <div class="sec-head split no-print">
+      <div>
+        <span class="eyebrow">Rapor &amp; Sertifikasi</span>
+        <h2 class="h2" data-split>Rekap nilai &amp; <em>sertifikat PDF.</em></h2>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-export-csv">Unduh Rekap CSV Guru</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-print-cert">Cetak / Simpan PDF Sertifikat</button>
+      </div>
+    </div>
+
+    <div class="lms-card no-print">
+      <table class="lms-table" id="report-table"></table>
+    </div>
+
+    <div class="lms-cert" id="certificate-area">
+      <div class="lms-reader-kicker">NETTECH 3D · SERTIFIKAT KOMPETENSI PRAKTIKUM TKJ</div>
+      <div style="font-size:13.5px;color:var(--fg-50)">Diberikan kepada teknisi jaringan:</div>
+      <div class="lms-cert-name" id="cert-name">Teknisi TKJ</div>
+      <div style="font-family:var(--mono);font-size:12.5px;color:var(--fg-50)" id="cert-class">XII TKJ 1 · NIS 20260101</div>
+      <p style="max-width:58ch;margin:14px auto 0;font-size:14px;color:var(--fg-60)">
+        Telah mengikuti rangkaian pembelajaran Troubleshooting Jaringan Komputer (UTP T568B, Access Point PoE, Switching Loop, Fiber Optik SFP+, Fusion Splicing, Core Router BGP, dan Pointing Antena BTS) pada NetTech 3D Field Lab.
+      </p>
+      <div class="lms-cert-meta">
+        <span>PRE-TEST: <strong id="cert-pre">—</strong></span>
+        <span>POST-TEST: <strong id="cert-post">—</strong></span>
+        <span>SKOR 3D LAB: <strong id="cert-score">0 PTS</strong></span>
+        <span>PANGKAT: <strong id="cert-rank">Intern Tech</strong></span>
+      </div>
+      <div style="font-family:var(--mono);font-size:11.5px;color:var(--fg-50)" id="cert-id">ID: NT-TKJ-2026-0101</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 4. TOOLKIT CLI & CHEAT SHEET ============ -->
+<section class="lms-sec solid" id="toolkit">
+  <div class="wrap">
+    <div class="sec-head split">
+      <div>
+        <span class="eyebrow">Toolkit Teknisi</span>
+        <h2 class="h2" data-split>Referensi T568B, <em>Subnetting &amp; CLI.</em></h2>
+      </div>
+      <p class="lead">Panduan saku cepat untuk dibawa saat mengerjakan soal maupun praktikum di kota 3D.</p>
+    </div>
+
+    <div class="lms-test-grid">
+      <div class="lms-card">
+        <div class="lms-reader-kicker">Straight-Through</div>
+        <h3 style="font-size:17px;font-weight:500;margin-bottom:14px">Standar Pin Kabel UTP T568B</h3>
+        <table class="lms-table">
+          <thead><tr><th>Pin</th><th>Warna Kabel</th><th>Fungsi</th></tr></thead>
+          <tbody id="toolkit-t568b"></tbody>
+        </table>
+      </div>
+
+      <div class="lms-card">
+        <div class="lms-reader-kicker">IPv4 CIDR</div>
+        <h3 style="font-size:17px;font-weight:500;margin-bottom:14px">Tabel Subnetting Cepat</h3>
+        <table class="lms-table">
+          <thead><tr><th>CIDR</th><th>Subnet Mask</th><th>Host</th><th>Penggunaan</th></tr></thead>
+          <tbody>
+            <tr><td style="font-family:var(--mono)">/24</td><td style="font-family:var(--mono)">255.255.255.0</td><td>254</td><td>LAN Sekolah / Kantor</td></tr>
+            <tr><td style="font-family:var(--mono)">/25</td><td style="font-family:var(--mono)">255.255.255.128</td><td>126</td><td>Segmen VLAN</td></tr>
+            <tr><td style="font-family:var(--mono)">/26</td><td style="font-family:var(--mono)">255.255.255.192</td><td>62</td><td>Lab / Kafe Wi-Fi</td></tr>
+            <tr><td style="font-family:var(--mono)">/27</td><td style="font-family:var(--mono)">255.255.255.224</td><td>30</td><td>Rak Server 42U</td></tr>
+            <tr><td style="font-family:var(--mono)">/28</td><td style="font-family:var(--mono)">255.255.255.240</td><td>14</td><td>DMZ / Switch Mgmt</td></tr>
+            <tr><td style="font-family:var(--mono)">/29</td><td style="font-family:var(--mono)">255.255.255.248</td><td>6</td><td>Link ISP / Publik</td></tr>
+            <tr><td style="font-family:var(--mono)">/30</td><td style="font-family:var(--mono)">255.255.255.252</td><td>2</td><td>Point-to-Point BTS</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="lms-card">
+      <div class="lms-reader-kicker">Diagnostik Terminal</div>
+      <div class="lms-code">ping 192.168.10.1 -t          # Uji konektivitas &amp; deteksi packet loss ke gateway
+ipconfig /all                  # Cek IP address, Subnet Mask, Default Gateway, DNS &amp; MAC address
+tracert 1.1.1.1                # Lacak rute hop-by-hop untuk menemukan titik putus WAN/ISP
+arp -a                         # Deteksi duplikasi MAC / IP Conflict pada jaringan lokal
+show interfaces status         # Cek status port Switch (connected, err-disabled, atau SFP RX dBm)
+show ip bgp summary            # Verifikasi status peering BGP &amp; jalur failover fiber cadangan</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 5. PROFIL TEKNISI ============ -->
+<section class="lms-sec solid alt" id="profil">
+  <div class="wrap">
+    <div class="sec-head split">
+      <div>
+        <span class="eyebrow">Profil Siswa</span>
+        <h2 class="h2" data-split>Identitas &amp; <em>pencapaian.</em></h2>
+      </div>
+      <p class="lead">Data profil otomatis muncul pada header konsol, file ekspor CSV guru, dan Sertifikat Kompetensi Digital.</p>
+    </div>
+
+    <div class="lms-test-grid">
+      <div class="lms-card">
+        <form id="profile-form">
+          <div class="lms-form-grid">
+            <div class="lms-field"><label for="inp-name">Nama Lengkap</label><input id="inp-name" class="lms-input" type="text" required></div>
+            <div class="lms-field"><label for="inp-class">Kelas / Jurusan</label><input id="inp-class" class="lms-input" type="text" required></div>
+            <div class="lms-field"><label for="inp-nis">NIS / ID Teknisi</label><input id="inp-nis" class="lms-input" type="text"></div>
+            <div class="lms-field"><label for="inp-school">Sekolah / Instansi</label><input id="inp-school" class="lms-input" type="text"></div>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="submit" class="btn btn-primary btn-sm">Simpan Profil</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-lms">Reset Progres LMS &amp; Game</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="lms-card">
+        <div class="lms-reader-kicker">Pencapaian Praktikum</div>
+        <div id="profile-achievements" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINAL CTA ============ -->
+<section class="cta" id="cta" data-gl>
+  <div class="wrap cta-inner">
+    <span class="eyebrow">Siap terjun ke lapangan</span>
+    <h2 data-split>Pulihkan jaringan <em>New York 3D.</em></h2>
+    <p class="lead" data-reveal-one>Masuk ke simulator open-world 3D, perbaiki seluruh gedung &amp; menara BTS gunung, lalu kembali ke LMS untuk mencetak sertifikat Anda.</p>
+    <div class="cta-ctas" data-reveal>
+      <a href="./game.html" class="btn btn-primary btn-lg magnetic">Mulai Praktikum 3D
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+      <a href="#kurikulum" class="btn btn-ghost btn-lg">Baca Kurikulum</a>
+    </div>
+    <small>TKJ Troubleshooting · T568B · PoE · Switching · SFP+ · Fusion Splice · BGP · BTS</small>
+  </div>
+</section>
+
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer class="footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a href="#top" class="brand"><svg class="brand-mark" viewBox="0 0 32 32" fill="none"><path d="M16 8 10 27h12L16 8Z" stroke="url(#ntMark)" stroke-width="2.1" stroke-linejoin="round"/><path d="M12.2 19h7.6M10.8 23.5h10.4" stroke="#38bdf8" stroke-width="1.6" stroke-linecap="round"/><path d="M10.2 11.2a8.2 8.2 0 0 1 0-6.8M21.8 11.2a8.2 8.2 0 0 0 0-6.8" stroke="#0ea5e9" stroke-width="1.7" stroke-linecap="round"/><circle cx="16" cy="6.5" r="2.6" fill="#facc15"/></svg>NETTECH 3D</a>
+        <p>LMS Praktikum TKJ Troubleshooting Jaringan terintegrasi Simulator Open-World 3D.</p>
+        <span class="status"><i class="live"></i>Simulator 3D Aktif</span>
+      </div>
+      <div><h5>Navigasi</h5><ul><li><a href="#galeri">Galeri 3D NYC</a></li><li><a href="#console">Dashboard</a></li><li><a href="#kurikulum">Kurikulum 7 Bab</a></li><li><a href="#evaluasi">Pre &amp; Post-Test</a></li><li><a href="#rapor">Rapor &amp; Sertifikat</a></li></ul></div>
+      <div><h5>Alat Bantu</h5><ul><li><a href="#toolkit">Standar T568B</a></li><li><a href="#toolkit">Tabel Subnetting</a></li><li><a href="#toolkit">Perintah CLI</a></li><li><a href="./game.html">Masuk Game 3D</a></li></ul></div>
+      <div><h5>Akun</h5><ul><li><a href="#profil">Profil Teknisi</a></li><li><a href="#rapor">Ekspor CSV Guru</a></li><li><a href="#rapor">Cetak Sertifikat</a></li></ul></div>
+    </div>
+  </div>
+  <div class="wordmark" aria-hidden="true">nettech</div>
+  <div class="wrap legal"><span>© 2026 NETTECH 3D · LMS Praktikum TKJ</span><span class="credit">Base template: Lumen (MIT) by Vantle Studio</span></div>
+</footer>
+
+<div class="lms-toast" id="lms-toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<script type="module" src="lumen/js/scene.js"></script>
+<script src="lumen/js/main.js"></script>
+<script type="module" src="./lms.js"></script>
+</body>
+</html>
