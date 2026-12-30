@@ -1479,7 +1479,7 @@ pipeline.start((dt, time, fps) => {
     if (!world.getActiveInterior() && world.mountainBtsStations && !sim.isModalOpen() && !repairLab.isActive()) {
       const pPos = player.getActivePosition();
       for (const st of world.mountainBtsStations) {
-        if (Math.hypot(pPos.x - st.pos.x, pPos.z - st.pos.z) <= 8.5) {
+        if (Math.hypot(pPos.x - st.pos.x, pPos.z - st.pos.z) <= 13.0) {
           nearBts = st;
           break;
         }
@@ -1561,6 +1561,7 @@ pipeline.start((dt, time, fps) => {
 const repairLab = createRepair3DLab({
   sim,
   fx,
+  player,
   isAnyModalOpen: () => Boolean(currentBuilding || shopOpen || ticketsOpen || bigmapOpen),
 });
 

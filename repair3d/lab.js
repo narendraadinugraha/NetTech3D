@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CASE_DATA, T568B_ORDER } from '../sim.js';
 import { openConfigLab, isConfigLabOpen } from '../config-lab.js';
 
-export function createRepair3DLab({ sim, fx, isAnyModalOpen }) {
+export function createRepair3DLab({ sim, fx, player, isAnyModalOpen }) {
 // ============================================================================
 // FULL-SCREEN 3D HANDS-ON REPAIR SIMULATOR (Level 1: 5-Step 3D Crimping!)
 // ============================================================================
@@ -1599,8 +1599,12 @@ function confirmBtsLock() {
   if (!st.calibrated) {
     st.calibrated = true;
     if (st.ringMat) st.ringMat.color.setHex(0x22c55e);
+    if (st.nodeRef) {
+      st.nodeRef.status = 'online';
+      if (st.nodeRef.ledMat) st.nodeRef.ledMat.color.setHex(0x22c55e);
+    }
     sim.stats.score += 650;
-    sim.stats.toastMessage = `Misi Gunung Selesai! ${st.name} LOCKED (-44 dBm) +650 PTS!`;
+    sim.stats.toastMessage = `Misi BTS Selesai! ${st.name} LOCKED (-44 dBm) +650 PTS!`;
     sim.stats.toastTimer = 3.5;
   }
   r3dPromptEl.textContent = `MICROWAVE LINK LOCKED -44 dBm ✓ — ${st.name} tersinkron dengan Manhattan!`;
@@ -1634,7 +1638,8 @@ window.addEventListener('keydown', (ev) => {
     return;
   }
   if (!r3dActive && !sim.isModalOpen() && ev.code === 'KeyE' && !ev.repeat) {
-    if (window.__nearMountainBts && player.state.mode === 'foot') {
+    if (window.__nearMountainBts && (!player || player.state.mode === 'foot')) {
+      ev.preventDefault();
       openFull3DBtsPointing(window.__nearMountainBts);
     }
   }
