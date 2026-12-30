@@ -74,19 +74,35 @@ function ensureStyles() {
   s.textContent = `
     #nq-overlay {
       position: fixed; inset: 0; z-index: 65;
-      display: none; align-items: center; justify-content: center; padding: 18px;
-      background: rgba(4, 6, 10, 0.80); backdrop-filter: blur(12px);
+      display: none; align-items: flex-end; justify-content: flex-end; padding: 28px;
+      background: radial-gradient(circle at 35% 50%, rgba(4, 8, 16, 0.22), rgba(4, 6, 12, 0.72));
+      backdrop-filter: blur(4px);
       font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #f4f5f7;
     }
     #nq-overlay.open { display: flex; }
     .nq-card {
-      width: min(520px, 95vw);
-      background: linear-gradient(155deg, rgba(255,255,255,0.08), rgba(10,14,24,0.92));
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      width: min(460px, 94vw);
+      background: linear-gradient(155deg, rgba(13, 21, 35, 0.84), rgba(6, 10, 18, 0.94));
+      backdrop-filter: blur(24px) saturate(165%);
+      -webkit-backdrop-filter: blur(24px) saturate(165%);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      border-left: 3px solid #38bdf8;
       border-radius: 16px;
-      padding: 22px 24px;
-      box-shadow: 0 32px 80px rgba(0,0,0,0.78), inset 0 1px 0 rgba(255,255,255,0.18);
+      padding: 20px 22px;
+      box-shadow: 0 32px 84px rgba(0,0,0,0.78), inset 0 1px 0 rgba(255,255,255,0.16);
+      animation: nqSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
+    @keyframes nqSlideIn {
+      from { opacity: 0; transform: translateY(18px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .nq-telemetry {
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: "JetBrains Mono", monospace; font-size: 10px; color: #94a3b8;
+      padding: 6px 10px; border-radius: 8px; margin-bottom: 12px;
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.2);
+    }
+    .nq-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #facc15; box-shadow: 0 0 8px #facc15; margin-right: 6px; }
     .nq-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
     .nq-kicker { font-family: "JetBrains Mono", monospace; font-size: 10.5px; color: #38bdf8; letter-spacing: 0.08em; text-transform: uppercase; }
     .nq-close { font-family: "JetBrains Mono", monospace; font-size: 11px; color: #cbd5e1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; padding: 4px 9px; cursor: pointer; }
@@ -134,10 +150,14 @@ export function openNodeQuiz(node, { onPass, onClose, playSfx }) {
   modalEl.innerHTML = `
     <div class="nq-card">
       <div class="nq-head">
-        <span class="nq-kicker">DIAGNOSTIK LAPANGAN · ${node.id}</span>
+        <span class="nq-kicker">FIELD DIAGNOSTIC HUD · ${node.id}</span>
         <button type="button" class="nq-close" id="nq-close-btn">Tutup</button>
       </div>
       <div class="nq-node">${node.name}</div>
+      <div class="nq-telemetry">
+        <span><i class="nq-dot"></i>SIGNAL: DEGRADED</span>
+        <span>NODE LINK: ACTIVE</span>
+      </div>
       <div class="nq-q">${data.q}</div>
       <div class="nq-opts">
         ${data.opts.map((opt, i) => `

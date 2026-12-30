@@ -1,8 +1,10 @@
-// config-lab.js — Phase 2 Interactive Visual Network Console (Zero Generic HTML Form Slop!)
+// config-lab.js — Phase 2 Interactive Visual Network Console + 3D Live Rack Preview
 // Launches seamlessly right after Phase 1 (3D Hardware Repair) on all 6 campaign buildings.
+import { mountLiveRack3D } from './hud/rack3d.js';
 
 let overlayEl = null;
 let activeSession = null;
+let activeRack3D = null;
 
 function injectStyles() {
   if (document.getElementById('cfglab-styles')) return;
@@ -126,12 +128,29 @@ function injectStyles() {
 
     .cfglab-split {
       display: grid;
-      grid-template-columns: 256px 1fr;
+      grid-template-columns: 292px 1fr;
       flex: 1;
       min-height: 460px;
       overflow: hidden;
     }
     @media (max-width: 820px) { .cfglab-split { grid-template-columns: 1fr; overflow-y: auto; } }
+
+    .cfglab-rack-box {
+      position: relative;
+      height: 136px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      background: radial-gradient(circle at 50% 45%, #0e1e36 0%, #050912 100%);
+      box-shadow: inset 0 0 24px rgba(14, 165, 233, 0.14);
+    }
+    #cfglab-rack3d { width: 100%; height: 100%; display: block; cursor: grab; }
+    .cfglab-rack-tag {
+      position: absolute; top: 6px; left: 8px;
+      font-family: "JetBrains Mono", monospace; font-size: 9px; letter-spacing: 0.08em;
+      color: #7dd3fc; background: rgba(5, 10, 18, 0.72); padding: 2px 6px; border-radius: 4px;
+      pointer-events: none;
+    }
 
     .cfglab-aside {
       background: #0d1119;
@@ -471,6 +490,7 @@ export function closeConfigLab() {
   if (!activeSession) return;
   const onCancel = activeSession.onCancel;
   activeSession = null;
+  if (activeRack3D) { activeRack3D.dispose(); activeRack3D = null; }
   if (overlayEl) overlayEl.classList.remove('open');
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   if (onCancel) onCancel();
@@ -482,16 +502,19 @@ export function openConfigLab(building, opts = {}) {
   const sfx = (k) => { if (playSfx) playSfx(k); };
   let extraWrongs = 0;
 
+  if (activeRack3D) { activeRack3D.dispose(); activeRack3D = null; }
   activeSession = { building, onCancel };
 
   const finishSuccess = (msg) => {
     const msgEl = el.querySelector('#cfglab-msg');
     if (msgEl) { msgEl.className = 'cfglab-msg ok'; msgEl.textContent = msg; }
+    if (activeRack3D) activeRack3D.setOnline(true);
     sfx('success');
     const bRef = building;
     const wRef = extraWrongs;
     setTimeout(() => {
       activeSession = null;
+      if (activeRack3D) { activeRack3D.dispose(); activeRack3D = null; }
       el.classList.remove('open');
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       if (onPass) onPass(bRef, wRef);
@@ -713,6 +736,10 @@ export function openConfigLab(building, opts = {}) {
       </div>
       <div class="cfglab-split">
         <aside class="cfglab-aside">
+          <div class="cfglab-rack-box">
+            <canvas id="cfglab-rack3d"></canvas>
+            <span class="cfglab-rack-tag">3D LIVE RACK · DRAG</span>
+          </div>
           <div class="cfglab-phases">
             <span class="p-done">✓ Fase 1 · Hardware 3D</span>
             <span class="p-now">▸ Fase 2 · Konfigurasi</span>
@@ -737,6 +764,7 @@ export function openConfigLab(building, opts = {}) {
   `;
 
   el.classList.add('open');
+  activeRack3D = mountLiveRack3D(el.querySelector('#cfglab-rack3d'));
   el.querySelector('#cfglab-close-btn').addEventListener('click', closeConfigLab);
   el.querySelector('#cfglab-hint-btn').addEventListener('click', () => {
     sfx('click');
