@@ -1,7 +1,7 @@
 // supabase-sync.js — Optional Cloud Sync to Supabase (gracefully falls back to localStorage)
 // Paste your Supabase "anon public" key below (Project Settings -> API -> anon / publishable key).
 export const SUPABASE_URL = 'https://xycyctbzrrrbjphasemo.supabase.co';
-export const SUPABASE_ANON_KEY = '';
+export const SUPABASE_ANON_KEY = 'sb_publishable_fQL9Fdye6ZRCgomIG0OdpA_wEA6znz7';
 
 export function isSupabaseConfigured() {
   return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);

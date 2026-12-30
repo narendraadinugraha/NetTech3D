@@ -1,4 +1,5 @@
 // lms.js — Interactive TKJ LMS Controller integrated with Lumen Studio UI & 3D NYC Game Sync
+import { syncStudentToCloud } from './supabase-sync.js';
 
 const LMS_KEY = 'nettech_lms_state_v1';
 const GAME_SAVE_KEY = 'nettech_nyc_save_v1';
@@ -193,6 +194,29 @@ function loadLmsState() {
 
 function saveLmsState() {
   try { localStorage.setItem(LMS_KEY, JSON.stringify(lmsState)); } catch {}
+  pushCloudSync();
+}
+
+let cloudSyncTimer = null;
+function pushCloudSync() {
+  clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = setTimeout(() => {
+    const g = loadGameSave();
+    const p = lmsState.profile;
+    syncStudentToCloud({
+      nis: p.nis,
+      nama: p.name,
+      kelas: p.className,
+      sekolah: p.school,
+      pre_test_score: lmsState.preTest ? lmsState.preTest.score : null,
+      post_test_score: lmsState.postTest ? lmsState.postTest.score : null,
+      completed_modules: lmsState.completedModules,
+      game_score: g.score,
+      repaired_count: g.repairedCount,
+      rank: g.rank,
+      upgrades: g.upgrades,
+    });
+  }, 450);
 }
 
 function loadGameSave() {
@@ -566,5 +590,6 @@ function renderAll() {
 }
 
 renderAll();
-window.addEventListener('focus', renderAll);
-window.addEventListener('storage', renderAll);
+pushCloudSync();
+window.addEventListener('focus', () => { renderAll(); pushCloudSync(); });
+window.addEventListener('storage', () => { renderAll(); pushCloudSync(); });
