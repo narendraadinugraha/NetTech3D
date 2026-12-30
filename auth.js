@@ -4,6 +4,16 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-sync.js';
 export const AUTH_SESSION_KEY = 'nettech_auth_session_v1';
 const LMS_KEY = 'nettech_lms_state_v1';
 
+// Daftar akun Guru (bisa ditambah email guru lain di sini, atau set user_metadata.role = 'guru' di Supabase)
+export const TEACHER_EMAILS = ['guru@nettracehero.id'];
+
+export function isTeacherSession(session) {
+  if (!session || !session.user) return false;
+  const email = String(session.user.email || '').toLowerCase();
+  const role = String(session.user.user_metadata?.role || '').toLowerCase();
+  return role === 'guru' || role === 'teacher' || TEACHER_EMAILS.includes(email);
+}
+
 export function getAuthSession() {
   try {
     const raw = localStorage.getItem(AUTH_SESSION_KEY);
@@ -97,7 +107,8 @@ export async function signInWithEmail(email, password) {
     return { ok: false, error: data.error_description || data.msg || data.message || 'Email atau password salah.' };
   }
   saveAuthSession({ access_token: data.access_token, refresh_token: data.refresh_token || '', user: data.user, provider: 'email' });
-  return { ok: true, user: data.user };
+  const isTeacher = isTeacherSession({ user: data.user });
+  return { ok: true, user: data.user, isTeacher };
 }
 
 export async function signUpWithEmail({ email, password, fullName, kelas, nis }) {

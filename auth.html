@@ -370,7 +370,7 @@
 
 <script type="module" src="lumen/js/nyc-bg.js"></script>
 <script type="module">
-  import { getAuthSession, clearAuthSession, consumeOAuthCallback, signInWithGoogle, signInWithEmail, signUpWithEmail } from './auth.js';
+  import { getAuthSession, clearAuthSession, consumeOAuthCallback, signInWithGoogle, signInWithEmail, signUpWithEmail, isTeacherSession } from './auth.js';
   import { syncStudentToCloud } from './supabase-sync.js';
 
   const ONBOARD_KEY = 'nettech_onboarded_v1';
@@ -380,6 +380,7 @@
 
   function needsOnboarding(session) {
     if (!session || !session.user) return false;
+    if (isTeacherSession(session)) return false;
     const uid = session.user.id || session.user.email || '';
     if (localStorage.getItem(ONBOARD_KEY) === uid) return false;
     const meta = session.user.user_metadata || {};
@@ -398,9 +399,9 @@
   };
   const hideTransition = () => { if (transEl) transEl.classList.remove('active'); };
   window.addEventListener('pageshow', hideTransition);
-  const smoothEnterWeb = (label = 'Membuka Dashboard LMS...') => {
+  const smoothEnterWeb = (label = 'Membuka Dashboard LMS...', dest = './index.html') => {
     showTransition(label);
-    requestAnimationFrame(() => setTimeout(() => { window.location.replace('./index.html'); }, 260));
+    requestAnimationFrame(() => setTimeout(() => { window.location.replace(dest); }, 260));
   };
 
   const tabLogin = document.getElementById('tab-login');
@@ -495,7 +496,11 @@
       document.getElementById('login-pass').value
     );
     if (!res.ok) { hideTransition(); return showMsg(res.error); }
-    smoothEnterWeb('Login berhasil! Masuk ke LMS...');
+    if (res.isTeacher) {
+      smoothEnterWeb('Login Guru berhasil! Membuka Panel Guru...', './guru.html');
+    } else {
+      smoothEnterWeb('Login berhasil! Masuk ke LMS...');
+    }
   });
 
   formReg.addEventListener('submit', async (ev) => {
@@ -534,6 +539,10 @@
       showTransition('Verifikasi Google berhasil! Membuka LMS...');
       const cb = await consumeOAuthCallback();
       if (cb && cb.access_token) {
+        if (isTeacherSession(cb)) {
+          smoothEnterWeb('Login Guru berhasil! Membuka Panel Guru...', './guru.html');
+          return;
+        }
         if (needsOnboarding(cb)) {
           hideTransition();
           renderSession(cb);

@@ -93,23 +93,18 @@
     NetTraceHero
   </a>
   <div class="nav-cta">
-    <a href="./index.html" class="link">← Kembali ke LMS</a>
-    <button type="button" class="btn btn-ghost btn-sm" id="btn-guru-lock" style="display:none">Kunci Panel</button>
+    <a href="./index.html" class="link">← Lihat LMS</a>
+    <button type="button" class="btn btn-ghost btn-sm" id="btn-guru-lock">Keluar</button>
   </div>
 </header>
 
 <main class="guru-shell">
-  <!-- Simple PIN Gate for Teacher -->
-  <section class="guru-glass pin-gate" id="guru-pin-view">
-    <div style="font-family:var(--mono);font-size:11px;color:var(--accent-2);letter-spacing:.1em;margin-bottom:8px">AKSES KHUSUS GURU / INSTRUKTUR</div>
-    <h1 style="font-family:var(--display);font-size:28px;font-weight:700;margin-bottom:8px">Panel Rekap Nilai Siswa</h1>
-    <p style="font-size:13.5px;color:var(--fg-60);margin-bottom:18px">Masukkan PIN Guru untuk memantau nilai Pre-Test, Post-Test, progres kurikulum, dan skor Lab 3D seluruh siswa dari Supabase.</p>
-    <form id="guru-pin-form" style="display:flex;flex-direction:column;gap:10px">
-      <input type="password" id="guru-pin-inp" class="guru-input" style="max-width:none;text-align:center;font-family:var(--mono);letter-spacing:.2em" placeholder="PIN GURU" required>
-      <button type="submit" class="btn btn-primary">Buka Panel Guru</button>
-    </form>
-    <div id="guru-pin-err" style="color:#f87171;font-size:12.5px;margin-top:10px"></div>
-    <div style="font-family:var(--mono);font-size:10.5px;color:var(--fg-50);margin-top:14px">PIN default: <code>TKJ2026</code> (ubah di variabel TEACHER_PIN pada guru.html)</div>
+  <!-- Access Denied Guard (shown only if a non-teacher tries to open guru.html directly) -->
+  <section class="guru-glass pin-gate" id="guru-pin-view" style="display:none">
+    <div style="font-family:var(--mono);font-size:11px;color:#f87171;letter-spacing:.1em;margin-bottom:8px">AKSES TERBATAS</div>
+    <h1 style="font-family:var(--display);font-size:26px;font-weight:700;margin-bottom:8px">Khusus Akun Guru</h1>
+    <p style="font-size:13.5px;color:var(--fg-60);margin-bottom:18px">Silakan login menggunakan akun guru di halaman login utama untuk membuka rekap nilai seluruh siswa.</p>
+    <a href="./auth.html" class="btn btn-primary">Buka Halaman Login</a>
   </section>
 
   <!-- Live Teacher Dashboard -->
@@ -162,9 +157,8 @@
 <script type="module" src="lumen/js/nyc-bg.js"></script>
 <script type="module">
   import { fetchAllStudents } from './supabase-sync.js';
+  import { getAuthSession, clearAuthSession, isTeacherSession } from './auth.js';
 
-  const TEACHER_PIN = 'TKJ2026';
-  const GURU_KEY = 'nettech_guru_unlocked_v1';
   let allRows = [];
 
   const pinView = document.getElementById('guru-pin-view');
@@ -172,29 +166,21 @@
   const lockBtn = document.getElementById('btn-guru-lock');
   const statusEl = document.getElementById('guru-status');
 
-  function showDash() {
+  const sess = getAuthSession();
+  if (!sess) {
+    window.location.replace('./auth.html');
+  } else if (!isTeacherSession(sess)) {
+    pinView.style.display = '';
+    dashView.style.display = 'none';
+  } else {
     pinView.style.display = 'none';
     dashView.style.display = 'flex';
-    lockBtn.style.display = '';
     loadData();
   }
 
-  if (sessionStorage.getItem(GURU_KEY) === '1') showDash();
-
-  document.getElementById('guru-pin-form').addEventListener('submit', (ev) => {
-    ev.preventDefault();
-    const val = document.getElementById('guru-pin-inp').value.trim();
-    if (val === TEACHER_PIN) {
-      sessionStorage.setItem(GURU_KEY, '1');
-      showDash();
-    } else {
-      document.getElementById('guru-pin-err').textContent = 'PIN salah. Coba lagi.';
-    }
-  });
-
   lockBtn.addEventListener('click', () => {
-    sessionStorage.removeItem(GURU_KEY);
-    location.reload();
+    clearAuthSession();
+    window.location.replace('./auth.html');
   });
 
   async function loadData() {
