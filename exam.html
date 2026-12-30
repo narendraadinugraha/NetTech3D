@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#07080b">
 <script>
   try {
-    var _s = JSON.parse(localStorage.getItem('NetTraceHero_auth_session_v1') || 'null');
+    var _s = JSON.parse(localStorage.getItem('nettech_auth_session_v1') || 'null');
     if (!_s || !_s.access_token || !_s.user) {
       window.location.replace('./auth.html' + window.location.search + window.location.hash);
     }
@@ -139,8 +139,8 @@
 <script type="module">
   import { syncStudentToCloud } from './supabase-sync.js';
 
-  const LMS_KEY = 'NetTraceHero_lms_state_v1';
-  const GAME_SAVE_KEY = 'NetTraceHero_nyc_save_v1';
+  const LMS_KEY = 'nettech_lms_state_v1';
+  const GAME_SAVE_KEY = 'nettech_nyc_save_v1';
   const params = new URLSearchParams(window.location.search);
   const mode = params.get('mode') === 'post' ? 'post' : 'pre';
 

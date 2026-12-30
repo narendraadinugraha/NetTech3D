@@ -2,8 +2,8 @@
 import { syncStudentToCloud } from './supabase-sync.js';
 import { getAuthSession } from './auth.js';
 
-const LMS_KEY = 'NetTraceHero_lms_state_v1';
-const GAME_SAVE_KEY = 'NetTraceHero_nyc_save_v1';
+const LMS_KEY = 'nettech_lms_state_v1';
+const GAME_SAVE_KEY = 'nettech_nyc_save_v1';
 
 const T568B_PINS = [
   { pin: 1, name: 'Putih-Oranye', color: '#fdba74', fn: 'TX+ (Transmit Data +)' },
