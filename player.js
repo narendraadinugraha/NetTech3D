@@ -141,6 +141,51 @@ export function createPlayer(scene, camera, domElement, world, fx) {
     }
   });
 
+  // Mobile Multi-Touch Camera Swipe (works simultaneously with left-hand Virtual Joystick!)
+  domElement.style.touchAction = 'none';
+  let camTouchId = null;
+  let lastTouchX = 0;
+  let lastTouchY = 0;
+
+  domElement.addEventListener('touchstart', (ev) => {
+    if (camTouchId !== null || ev.changedTouches.length === 0) return;
+    const t = ev.changedTouches[0];
+    camTouchId = t.identifier;
+    lastTouchX = t.clientX;
+    lastTouchY = t.clientY;
+  }, { passive: true });
+
+  domElement.addEventListener('touchmove', (ev) => {
+    if (camTouchId === null) return;
+    for (let i = 0; i < ev.changedTouches.length; i++) {
+      const t = ev.changedTouches[i];
+      if (t.identifier === camTouchId) {
+        const dx = t.clientX - lastTouchX;
+        const dy = t.clientY - lastTouchY;
+        lastTouchX = t.clientX;
+        lastTouchY = t.clientY;
+        const minP = droneActive ? -1.25 : 0.1;
+        const maxP = droneActive ? 1.25 : 1.1;
+        camYaw -= dx * 0.0068;
+        camPitch = Math.max(minP, Math.min(maxP, camPitch + dy * 0.0052));
+        mouseMovedRecently = 2.2;
+        ev.preventDefault();
+        break;
+      }
+    }
+  }, { passive: false });
+
+  const endCamTouch = (ev) => {
+    for (let i = 0; i < ev.changedTouches.length; i++) {
+      if (ev.changedTouches[i].identifier === camTouchId) {
+        camTouchId = null;
+        break;
+      }
+    }
+  };
+  domElement.addEventListener('touchend', endCamTouch);
+  domElement.addEventListener('touchcancel', endCamTouch);
+
   domElement.addEventListener('dblclick', () => {
     if (document.pointerLockElement !== domElement && domElement.requestPointerLock) {
       domElement.requestPointerLock();
