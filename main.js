@@ -7,6 +7,7 @@ import { createSim, CASE_DATA, T568B_ORDER, UPGRADE_CATALOG } from './sim.js';
 import { openConfigLab, closeConfigLab, isConfigLabOpen } from './config-lab.js';
 import { createMinimapRenderer } from './hud/minimap.js';
 import { createRepair3DLab } from './repair3d/lab.js';
+import { initMobileControls } from './hud/mobile-controls.js';
 
 const viewport = document.getElementById('viewport');
 const elFps = document.getElementById('hud-fps');
@@ -158,6 +159,8 @@ btnStartGame.addEventListener('click', () => {
   inStartMenu = false;
   startOverlay.classList.add('hidden');
   player.setInputPaused(false);
+  mobileControls.requestLandscape();
+  mobileControls.setVisible(true);
 });
 
 function handleNextTrack() {
@@ -1552,4 +1555,9 @@ const repairLab = createRepair3DLab({
   sim,
   fx,
   isAnyModalOpen: () => Boolean(currentBuilding || shopOpen || ticketsOpen || bigmapOpen),
+});
+
+const mobileControls = initMobileControls({
+  sim,
+  isRepair3DActive: () => repairLab.isActive(),
 });

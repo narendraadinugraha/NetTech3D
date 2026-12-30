@@ -203,7 +203,11 @@ function ensureFull3DRenderer() {
     if (hits.length > 0) {
       let o = hits[0].object;
       while (o && !o.userData.onClick && o.parent) o = o.parent;
-      if (o && o.userData.onClick) o.userData.onClick();
+      if (o && o.userData.onClick) { o.userData.onClick(); return; }
+    }
+    // Mobile touch fallback: 1-finger drag on empty workbench space rotates the 3D camera!
+    if (ev.pointerType === 'touch') {
+      r3dDragging = true; r3dLastX = ev.clientX; r3dLastY = ev.clientY;
     }
   });
   window.addEventListener('pointermove', (ev) => {
