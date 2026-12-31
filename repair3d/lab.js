@@ -1720,6 +1720,7 @@ function confirmBtsLock() {
       if (st.nodeRef.ledMat) st.nodeRef.ledMat.color.setHex(0x22c55e);
     }
     sim.stats.score += 650;
+    if (sim.saveProgress) sim.saveProgress();
     sim.stats.toastMessage = `Misi BTS Selesai! ${st.name} LOCKED (-44 dBm) +650 PTS!`;
     sim.stats.toastTimer = 3.5;
   }

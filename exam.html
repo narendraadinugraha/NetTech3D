@@ -136,7 +136,7 @@
 
 <script type="module" src="lumen/js/nyc-bg.js"></script>
 <script type="module">
-  import { syncStudentToCloud } from './supabase-sync.js';
+  import { syncStudentToCloud, fetchExamQuestions } from './supabase-sync.js';
 
   const LMS_KEY = 'nettech_lms_state_v1';
   const GAME_SAVE_KEY = 'nettech_nyc_save_v1';
@@ -156,21 +156,37 @@
     { q: 'Saat pointing antena Microwave BTS, nilai RSSI manakah yang menunjukkan sinyal PALING KUAT?', opts: ['-92 dBm', '-84 dBm', '-68 dBm', '-44 dBm'], ans: 3, exp: 'Pada skala dBm negatif, nilai paling mendekati 0 (-44 dBm) adalah yang terkuat.' },
   ];
 
-  const questions = QUESTION_BANK.map((q) => ({ ...q }));
-  if (mode === 'post') {
-    for (let i = questions.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [questions[i], questions[j]] = [questions[j], questions[i]];
-    }
-  }
+  let questions = QUESTION_BANK.map((q) => ({ ...q }));
+  let idx = 0;
+  let timerSec = 600;
+  let finished = false;
+  let answers = new Array(questions.length).fill(null);
 
   document.getElementById('exam-kicker').textContent = mode === 'pre' ? 'EVALUASI AWAL · MODE UJIAN FOKUS' : 'EVALUASI AKHIR · SERTIFIKASI TKJ';
   document.getElementById('exam-title').textContent = mode === 'pre' ? 'Pre-Test Diagnostik TKJ' : 'Post-Test Sertifikasi TKJ';
 
-  let idx = 0;
-  let timerSec = 600;
-  let finished = false;
-  const answers = new Array(questions.length).fill(null);
+  async function initExamQuestions() {
+    try {
+      const cloudRows = await fetchExamQuestions(mode);
+      if (Array.isArray(cloudRows) && cloudRows.length > 0) {
+        questions = cloudRows.map((r) => ({
+          q: r.question,
+          opts: Array.isArray(r.options) ? r.options : ['A', 'B', 'C', 'D'],
+          ans: Number(r.correct_index) || 0,
+          exp: r.explanation || '',
+        }));
+      }
+    } catch {}
+    if (mode === 'post') {
+      for (let i = questions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [questions[i], questions[j]] = [questions[j], questions[i]];
+      }
+    }
+    answers = new Array(questions.length).fill(null);
+    idx = 0;
+    render();
+  }
 
   const navEl = document.getElementById('exam-nav');
   const stageEl = document.getElementById('exam-stage');
@@ -284,7 +300,7 @@
     `;
   }
 
-  render();
+  initExamQuestions();
 </script>
 </body>
 </html>

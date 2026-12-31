@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Panel Guru &amp; Rekap Nilai · NetTraceHero</title>
+<title>Panel Guru &amp; CMS Soal TKJ · NetTraceHero</title>
 <meta name="theme-color" content="#07080b">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,2 28,9 28,23 16,30 4,23 4,9' fill='%23070b14' stroke='%2338bdf8' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23facc15'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,65 +15,73 @@
 </script>
 <style>
   .guru-shell {
-    position: relative;
-    z-index: 2;
-    min-height: 100svh;
-    width: min(1240px, 100% - 32px);
-    margin: 0 auto;
-    padding: 96px 0 60px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
+    position: relative; z-index: 2; min-height: 100svh;
+    width: min(1280px, 100% - 32px); margin: 0 auto;
+    padding: 96px 0 60px; display: flex; flex-direction: column; gap: 16px;
   }
   .guru-glass {
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(10, 14, 24, 0.78));
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 18px;
-    padding: 22px 24px;
-    backdrop-filter: blur(22px) saturate(160%);
-    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.08), rgba(10, 14, 24, 0.80));
+    border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 18px; padding: 20px 24px;
+    backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
     box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
-  .guru-kpis {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 14px;
+  .guru-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .guru-tab {
+    padding: 9px 16px; border-radius: 10px; border: 1px solid var(--line-2);
+    background: rgba(255, 255, 255, 0.04); color: var(--fg-70);
+    font-family: var(--font); font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s;
   }
-  .guru-kpi span { font-family: var(--mono); font-size: 11px; color: var(--fg-50); text-transform: uppercase; letter-spacing: 0.06em; }
-  .guru-kpi b { display: block; font-family: var(--display); font-size: 32px; font-weight: 700; color: var(--fg); margin-top: 4px; }
-  .guru-kpi em { font-style: normal; font-family: var(--mono); font-size: 11.5px; color: var(--ok); }
-  .guru-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    justify-content: space-between;
-  }
+  .guru-tab:hover { border-color: var(--accent-2); color: #fff; }
+  .guru-tab.active { background: rgba(14, 165, 233, 0.22); border-color: #38bdf8; color: #fff; }
+  .guru-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .guru-kpi span { font-family: var(--mono); font-size: 10.5px; color: var(--fg-50); text-transform: uppercase; letter-spacing: 0.06em; }
+  .guru-kpi b { display: block; font-family: var(--display); font-size: 30px; font-weight: 700; color: var(--fg); margin-top: 4px; }
+  .guru-kpi em { font-style: normal; font-family: var(--mono); font-size: 11px; color: var(--ok); }
+  .guru-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
   .guru-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; }
-  .guru-input, .guru-select {
-    height: 38px;
-    padding: 0 12px;
-    border-radius: 8px;
-    border: 1px solid var(--line-2);
-    background: var(--bg-0);
-    color: var(--fg);
-    font-size: 13.5px;
-    font-family: var(--font);
+  .guru-input, .guru-select, .guru-textarea {
+    padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line-2);
+    background: var(--bg-0); color: var(--fg); font-size: 13px; font-family: var(--font);
   }
-  .guru-input { min-width: 220px; flex: 1; max-width: 340px; }
+  .guru-input { height: 38px; min-width: 210px; }
+  .guru-select { height: 38px; }
+  .guru-textarea { width: 100%; min-height: 70px; resize: vertical; }
   .guru-table-wrap { overflow-x: auto; margin-top: 14px; }
-  .guru-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 820px; }
-  .guru-table th, .guru-table td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); }
-  .guru-table th { font-family: var(--mono); font-size: 10.5px; color: var(--fg-50); text-transform: uppercase; letter-spacing: 0.05em; }
+  .guru-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 920px; }
+  .guru-table th, .guru-table td { text-align: left; padding: 10px 9px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .guru-table th { font-family: var(--mono); font-size: 10px; color: var(--fg-50); text-transform: uppercase; letter-spacing: 0.05em; }
   .guru-table tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
-  .pill-gain { font-family: var(--mono); font-size: 11.5px; color: var(--ok); font-weight: 600; }
+  .pill-gain { font-family: var(--mono); font-size: 11px; color: var(--ok); font-weight: 600; }
   .pill-gain.neg { color: #f87171; }
-  .pin-gate {
-    max-width: 420px;
-    margin: 12vh auto 0;
-    text-align: center;
+  .badge-kkm { font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 999px; font-weight: 600; display: inline-block; }
+  .badge-kkm.pass { background: rgba(69, 212, 131, 0.16); color: #86efac; border: 1px solid rgba(69, 212, 131, 0.4); }
+  .badge-kkm.remidi { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+  .cms-grid { display: grid; grid-template-columns: minmax(260px, 0.95fr) minmax(320px, 1.35fr); gap: 16px; }
+  .cms-list { display: flex; flex-direction: column; gap: 8px; max-height: 560px; overflow-y: auto; padding-right: 4px; }
+  .cms-item {
+    text-align: left; padding: 11px 13px; border-radius: 10px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); color: var(--fg);
+    transition: all 0.14s;
   }
-  @media (max-width: 860px) { .guru-kpis { grid-template-columns: 1fr 1fr; } }
+  .cms-item:hover { border-color: #38bdf8; }
+  .cms-item.active { background: rgba(14, 165, 233, 0.18); border-color: #38bdf8; }
+  .cms-form { display: flex; flex-direction: column; gap: 11px; }
+  .cms-form label { font-family: var(--mono); font-size: 10.5px; color: var(--fg-60); display: block; margin-bottom: 4px; }
+  .pin-gate { max-width: 420px; margin: 12vh auto 0; text-align: center; }
+  .print-header { display: none; }
+  @media (max-width: 860px) { .guru-kpis { grid-template-columns: 1fr 1fr; } .cms-grid { grid-template-columns: 1fr; } }
+
+  /* Official Print / PDF Report Styling */
+  @media print {
+    body { background: #fff !important; color: #000 !important; }
+    #gl, .grain, .nav, .no-print, .guru-tabs, .guru-toolbar { display: none !important; }
+    .guru-shell { width: 100%; padding: 0; margin: 0; }
+    .guru-glass { background: #fff !important; border: 1px solid #cbd5e1 !important; box-shadow: none !important; color: #000 !important; padding: 12px !important; }
+    .guru-kpi b, .guru-kpi span, .guru-kpi em, .guru-table th, .guru-table td { color: #000 !important; }
+    .print-header { display: block; text-align: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
+    .print-header h2 { font-size: 18px; margin: 0; }
+    .print-header p { font-size: 12px; margin: 4px 0 0; color: #334155; }
+  }
 </style>
 </head>
 <body class="gl-ready">
@@ -99,56 +107,161 @@
 </header>
 
 <main class="guru-shell">
-  <!-- Access Denied Guard (shown only if a non-teacher tries to open guru.html directly) -->
   <section class="guru-glass pin-gate" id="guru-pin-view" style="display:none">
     <div style="font-family:var(--mono);font-size:11px;color:#f87171;letter-spacing:.1em;margin-bottom:8px">AKSES TERBATAS</div>
     <h1 style="font-family:var(--display);font-size:26px;font-weight:700;margin-bottom:8px">Khusus Akun Guru</h1>
-    <p style="font-size:13.5px;color:var(--fg-60);margin-bottom:18px">Silakan login menggunakan akun guru di halaman login utama untuk membuka rekap nilai seluruh siswa.</p>
+    <p style="font-size:13.5px;color:var(--fg-60);margin-bottom:18px">Silakan login menggunakan akun guru di halaman login utama untuk membuka rekap nilai &amp; kelola soal TKJ.</p>
     <a href="./auth.html" class="btn btn-primary">Buka Halaman Login</a>
   </section>
 
-  <!-- Live Teacher Dashboard -->
   <section id="guru-dash-view" style="display:none;flex-direction:column;gap:16px">
-    <div class="guru-glass" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+    <div class="print-header">
+      <h2>LAPORAN HASIL PRAKTIKUM &amp; EVALUASI KOMPETENSI TKJ</h2>
+      <p>NetTraceHero 3D Troubleshooting Lab · Dicetak pada <span id="print-date"></span></p>
+    </div>
+
+    <div class="guru-glass no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
       <div>
-        <div style="font-family:var(--mono);font-size:11px;color:var(--accent-2);letter-spacing:.08em">LIVE SYNC · SUPABASE CLOUD</div>
-        <h1 style="font-family:var(--display);font-size:28px;font-weight:700">Dashboard Rekap Nilai TKJ</h1>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--accent-2);letter-spacing:.08em">ADMIN &amp; GURU · SUPABASE LIVE SYNC</div>
+        <h1 style="font-family:var(--display);font-size:26px;font-weight:700">Panel Guru &amp; Bank Soal TKJ</h1>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh">↻ Refresh Data</button>
-        <button type="button" class="btn btn-primary btn-sm" id="btn-export-all">Unduh CSV Semua Siswa</button>
+      <div class="guru-tabs">
+        <button type="button" class="guru-tab active" data-tab="rekap">Rekap Nilai &amp; N-Gain</button>
+        <button type="button" class="guru-tab" data-tab="tower">Soal Tower &amp; BTS</button>
+        <button type="button" class="guru-tab" data-tab="exam">Soal Pre &amp; Post-Test</button>
       </div>
     </div>
 
-    <div class="guru-kpis">
-      <div class="guru-glass guru-kpi"><span>Total Siswa</span><b id="kpi-total">0</b><em>Tersinkron Cloud</em></div>
-      <div class="guru-glass guru-kpi"><span>Rata-rata Pre-Test</span><b id="kpi-pre">—</b><em>Evaluasi Awal</em></div>
-      <div class="guru-glass guru-kpi"><span>Rata-rata Post-Test</span><b id="kpi-post">—</b><em id="kpi-gain">Evaluasi Akhir</em></div>
-      <div class="guru-glass guru-kpi"><span>Rata-rata Skor 3D</span><b id="kpi-score">0</b><em>Lab Kota NYC</em></div>
-    </div>
+    <!-- TAB 1: REKAP NILAI, N-GAIN, KKM & PRINT/CSV -->
+    <div id="tab-rekap" style="display:flex;flex-direction:column;gap:16px">
+      <div class="guru-kpis">
+        <div class="guru-glass guru-kpi"><span>Total Siswa</span><b id="kpi-total">0</b><em>Tersinkron Cloud</em></div>
+        <div class="guru-glass guru-kpi"><span>Rata-rata Pre → Post</span><b id="kpi-prepost">—</b><em id="kpi-ngain">N-Gain: —</em></div>
+        <div class="guru-glass guru-kpi"><span>Butuh Bimbingan</span><b id="kpi-remidi" style="color:#fca5a5">0</b><em>Post-Test &lt; KKM 75</em></div>
+        <div class="guru-glass guru-kpi"><span>Rata-rata Skor 3D</span><b id="kpi-score">0</b><em>Lab Kota NYC</em></div>
+      </div>
 
-    <div class="guru-glass">
-      <div class="guru-toolbar">
-        <div class="guru-filters">
-          <input type="search" id="guru-search" class="guru-input" placeholder="Cari nama, NIS, atau sekolah...">
-          <select id="guru-class-filter" class="guru-select">
-            <option value="">Semua Kelas</option>
-          </select>
+      <div class="guru-glass">
+        <div class="guru-toolbar">
+          <div class="guru-filters">
+            <input type="search" id="guru-search" class="guru-input" placeholder="Cari nama, NIS, atau sekolah...">
+            <select id="guru-class-filter" class="guru-select"><option value="">Semua Kelas</option></select>
+            <select id="guru-kkm-filter" class="guru-select">
+              <option value="">Semua Status KKM</option>
+              <option value="remidi">Di Bawah KKM (&lt; 75)</option>
+              <option value="pass">Kompeten (≥ 75)</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh">↻ Refresh</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-print-report">🖨 Cetak / PDF</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-export-all">Unduh CSV</button>
+          </div>
         </div>
-        <span style="font-family:var(--mono);font-size:11.5px;color:var(--fg-50)" id="guru-status">Siap memuat data...</span>
-      </div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--fg-50);margin-top:8px" id="guru-status">Memuat data...</div>
 
-      <div class="guru-table-wrap">
-        <table class="guru-table">
-          <thead>
-            <tr>
-              <th>#</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th>
-              <th>Pre-Test</th><th>Post-Test</th><th>Kenaikan</th>
-              <th>Kurikulum</th><th>Skor 3D</th><th>Gedung</th><th>Pangkat</th><th>Update</th>
-            </tr>
-          </thead>
-          <tbody id="guru-tbody"></tbody>
-        </table>
+        <div class="guru-table-wrap">
+          <table class="guru-table">
+            <thead>
+              <tr>
+                <th>#</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th>
+                <th>Pre</th><th>Post</th><th>N-Gain</th><th>Status KKM</th>
+                <th>Gedung 3D</th><th>Skor 3D</th><th>Pangkat</th><th class="no-print">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="guru-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: CMS SOAL TOWER & BTS -->
+    <div id="tab-tower" class="guru-glass" style="display:none">
+      <div class="guru-toolbar" style="margin-bottom:14px">
+        <div>
+          <h2 style="font-family:var(--display);font-size:20px;font-weight:700">Kelola Soal Tower &amp; BTS (N1–N10)</h2>
+          <p style="font-size:12.5px;color:var(--fg-60)">Perubahan yang disimpan langsung berlaku di dalam game 3D tanpa deploy ulang.</p>
+        </div>
+        <span style="font-family:var(--mono);font-size:11.5px;color:var(--ok)" id="tower-cms-status"></span>
+      </div>
+      <div class="cms-grid">
+        <div class="cms-list" id="tower-list"></div>
+        <form class="cms-form" id="tower-form">
+          <div><label>ID TOWER &amp; NAMA LOKASI</label><input class="guru-input" style="width:100%" id="tf-name" required></div>
+          <div><label>PERTANYAAN DIAGNOSTIK TKJ</label><textarea class="guru-textarea" id="tf-q" required></textarea></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div><label>OPSI A</label><input class="guru-input" style="width:100%;min-width:0" id="tf-o0" required></div>
+            <div><label>OPSI B</label><input class="guru-input" style="width:100%;min-width:0" id="tf-o1" required></div>
+            <div><label>OPSI C</label><input class="guru-input" style="width:100%;min-width:0" id="tf-o2" required></div>
+            <div><label>OPSI D</label><input class="guru-input" style="width:100%;min-width:0" id="tf-o3" required></div>
+          </div>
+          <div style="display:grid;grid-template-columns:160px 1fr;gap:10px">
+            <div>
+              <label>KUNCI JAWABAN</label>
+              <select class="guru-select" style="width:100%" id="tf-ans">
+                <option value="0">Opsi A</option><option value="1">Opsi B</option>
+                <option value="2">Opsi C</option><option value="3">Opsi D</option>
+              </select>
+            </div>
+            <div><label>PEMBAHASAN SINGKAT</label><input class="guru-input" style="width:100%;min-width:0" id="tf-exp"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button type="submit" class="btn btn-primary btn-sm">Simpan Soal Tower ke Database</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="tf-reset">Kembalikan Default</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TAB 3: CMS SOAL PRE-TEST & POST-TEST -->
+    <div id="tab-exam" class="guru-glass" style="display:none">
+      <div class="guru-toolbar" style="margin-bottom:14px">
+        <div>
+          <h2 style="font-family:var(--display);font-size:20px;font-weight:700">Kelola Bank Soal Pre-Test &amp; Post-Test</h2>
+          <p style="font-size:12.5px;color:var(--fg-60)">Tambah, edit, atau hapus soal ujian evaluasi kompetensi TKJ.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-seed-exam">Impor 10 Soal Bawaan</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-new-exam">+ Tambah Soal Baru</button>
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:11.5px;color:var(--ok);margin-bottom:10px" id="exam-cms-status"></div>
+      <div class="cms-grid">
+        <div class="cms-list" id="exam-list"></div>
+        <form class="cms-form" id="exam-form">
+          <div style="display:grid;grid-template-columns:1fr 180px;gap:10px">
+            <div><label>ID SOAL (UNIK)</label><input class="guru-input" style="width:100%;min-width:0" id="ef-id" placeholder="EX01" required></div>
+            <div>
+              <label>BERLAKU UNTUK</label>
+              <select class="guru-select" style="width:100%" id="ef-mode">
+                <option value="both">Pre &amp; Post-Test</option>
+                <option value="pre">Khusus Pre-Test</option>
+                <option value="post">Khusus Post-Test</option>
+              </select>
+            </div>
+          </div>
+          <div><label>PERTANYAAN UJIAN</label><textarea class="guru-textarea" id="ef-q" required></textarea></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div><label>OPSI A</label><input class="guru-input" style="width:100%;min-width:0" id="ef-o0" required></div>
+            <div><label>OPSI B</label><input class="guru-input" style="width:100%;min-width:0" id="ef-o1" required></div>
+            <div><label>OPSI C</label><input class="guru-input" style="width:100%;min-width:0" id="ef-o2" required></div>
+            <div><label>OPSI D</label><input class="guru-input" style="width:100%;min-width:0" id="ef-o3" required></div>
+          </div>
+          <div style="display:grid;grid-template-columns:160px 1fr;gap:10px">
+            <div>
+              <label>KUNCI JAWABAN</label>
+              <select class="guru-select" style="width:100%" id="ef-ans">
+                <option value="0">Opsi A</option><option value="1">Opsi B</option>
+                <option value="2">Opsi C</option><option value="3">Opsi D</option>
+              </select>
+            </div>
+            <div><label>PEMBAHASAN</label><input class="guru-input" style="width:100%;min-width:0" id="ef-exp"></div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button type="submit" class="btn btn-primary btn-sm">Simpan Soal Ujian</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="color:#fca5a5" id="ef-delete">Hapus Soal</button>
+          </div>
+        </form>
       </div>
     </div>
   </section>
@@ -156,126 +269,323 @@
 
 <script type="module" src="lumen/js/nyc-bg.js"></script>
 <script type="module">
-  import { fetchAllStudents } from './supabase-sync.js';
+  import {
+    fetchAllStudents, resetStudentProgressInCloud,
+    fetchTowerQuestions, upsertTowerQuestion,
+    fetchExamQuestions, upsertExamQuestion, deleteExamQuestion,
+  } from './supabase-sync.js';
   import { getAuthSession, clearAuthSession, isTeacherSession } from './auth.js';
+  import { DEFAULT_NODE_QUESTIONS } from './hud/node-quiz.js';
 
-  let allRows = [];
-
+  const KKM = 75;
   const pinView = document.getElementById('guru-pin-view');
   const dashView = document.getElementById('guru-dash-view');
-  const lockBtn = document.getElementById('btn-guru-lock');
+  const tbody = document.getElementById('guru-tbody');
+  const searchEl = document.getElementById('guru-search');
+  const classFilterEl = document.getElementById('guru-class-filter');
+  const kkmFilterEl = document.getElementById('guru-kkm-filter');
   const statusEl = document.getElementById('guru-status');
 
-  const sess = getAuthSession();
-  if (!sess) {
-    window.location.replace('./auth.html');
-  } else if (!isTeacherSession(sess)) {
-    pinView.style.display = '';
-    dashView.style.display = 'none';
-  } else {
-    pinView.style.display = 'none';
-    dashView.style.display = 'flex';
-    loadData();
-  }
+  let allRows = [];
+  let towerMap = {};
+  let activeTowerId = 'N1';
+  let examRows = [];
+  let activeExamId = null;
 
-  lockBtn.addEventListener('click', () => {
-    clearAuthSession();
-    window.location.replace('./auth.html');
-  });
+  const DEFAULT_EXAM_SEED = [
+    { id: 'EX01', exam_mode: 'both', sort_order: 1, question: 'Urutan warna kabel UTP standar T568B untuk Pin 1, 2, dan 3 secara berurutan adalah...', options: ['Putih-Hijau, Hijau, Putih-Oranye', 'Putih-Oranye, Oranye, Putih-Hijau', 'Putih-Oranye, Putih-Hijau, Oranye', 'Oranye, Putih-Oranye, Biru'], correct_index: 1, explanation: 'T568B dimulai dari Pin 1 Putih-Oranye, Pin 2 Oranye, Pin 3 Putih-Hijau.' },
+    { id: 'EX02', exam_mode: 'both', sort_order: 2, question: 'Saat menguji kabel LAN dengan LAN Cable Tester, lampu Pin 3 di Master menyala bersamaan dengan Pin 6 di Remote. Kerusakan ini disebut...', options: ['Open Circuit', 'Short Circuit', 'Reversed / Crossed Pair', 'Attenuation Normal'], correct_index: 2, explanation: 'Nomor pin tidak sejajar menandakan kawat tertukar (Reversed/Crossed).' },
+    { id: 'EX03', exam_mode: 'both', sort_order: 3, question: 'Access Point Kafe mengalami overheat dan hang. Langkah SOP fisik pertama sebelum menekan tombol Hard Reset adalah...', options: ['Memotong kabel UTP', 'Mencabut kabel PoE Injector untuk memutus daya 48V', 'Mengubah IP ke 169.254.1.1', 'Menekuk antena ke bawah'], correct_index: 1, explanation: 'Cabut PoE dulu untuk memutus daya 48V dan menurunkan suhu AP.' },
+    { id: 'EX04', exam_mode: 'both', sort_order: 4, question: 'PC klien mendapat IP 169.254.42.19 (APIPA) dan tidak bisa akses jaringan. Penyebab paling mungkin adalah...', options: ['Fiber optik terlalu terang', 'Klien gagal mendapat alokasi IP dari DHCP Server', 'DNS maintenance', 'Firewall blokir port 443'], correct_index: 1, explanation: 'Rentang 169.254.0.0/16 diberikan OS saat DHCP Server gagal dijangkau.' },
+    { id: 'EX05', exam_mode: 'both', sort_order: 5, question: 'Seluruh lampu LED port pada Managed Switch berkedip merah cepat bersamaan dan jaringan lumpuh. Penyebab umumnya adalah...', options: ['Broadcast Storm akibat kabel patch loop di switch', 'Monitor server mati', 'Kabel UPS lepas', 'DNS kosong'], correct_index: 0, explanation: 'Loop antar port switch tanpa STP memicu Broadcast Storm.' },
+    { id: 'EX06', exam_mode: 'both', sort_order: 6, question: 'Perintah CLI Windows yang paling tepat untuk melihat IP, Subnet Mask, Gateway, dan DNS lengkap adalah...', options: ['ping -t', 'ipconfig /all', 'netstat -s', 'mkdir network'], correct_index: 1, explanation: 'ipconfig /all menampilkan detail lengkap TCP/IP termasuk Gateway & DNS.' },
+    { id: 'EX07', exam_mode: 'both', sort_order: 7, question: 'Kabel patch cord fiber optik berwarna kuning dengan konektor LC Duplex umumnya adalah jenis...', options: ['UTP Cat5e', 'Coaxial RG-6', 'Single-Mode Fiber Optik', 'Kabel Listrik AC'], correct_index: 2, explanation: 'Jaket kuning adalah standar Single-Mode Fiber Optik untuk jarak jauh.' },
+    { id: 'EX08', exam_mode: 'both', sort_order: 8, question: 'Pada mesin Fusion Splicer fiber optik, fungsi tombol ARC FUSE adalah...', options: ['Mengupas jaket UTP', 'Melebur & menyambung dua inti kaca fiber dengan busur listrik', 'Reset VLAN', 'Cek baterai UPS'], correct_index: 1, explanation: 'ARC FUSE menembakkan busur listrik untuk menyatukan dua inti kaca fiber.' },
+    { id: 'EX09', exam_mode: 'both', sort_order: 9, question: 'Sebelum mencabut modul Line Card 100G yang rusak dan berasap pada Core Router, tindakan wajib SOP adalah...', options: ['Menyiram air', 'Mematikan saklar Power Modul (Breaker OFF) dulu', 'Tarik paksa saat nyala', 'Hapus konfigurasi BGP'], correct_index: 1, explanation: 'Power Breaker harus OFF demi keselamatan listrik dan mencegah korsleting.' },
+    { id: 'EX10', exam_mode: 'both', sort_order: 10, question: 'Saat pointing antena Microwave BTS, nilai RSSI manakah yang menunjukkan sinyal PALING KUAT?', options: ['-92 dBm', '-84 dBm', '-68 dBm', '-44 dBm'], correct_index: 3, explanation: 'Pada skala dBm negatif, nilai paling mendekati 0 (-44 dBm) adalah yang terkuat.' },
+  ];
 
-  async function loadData() {
-    statusEl.textContent = 'Mengambil data dari Supabase...';
-    const rows = await fetchAllStudents();
-    allRows = Array.isArray(rows) ? rows : [];
-
-    // Populate unique classes dropdown
-    const clsSel = document.getElementById('guru-class-filter');
-    const prevCls = clsSel.value;
-    const classes = [...new Set(allRows.map((r) => r.kelas).filter(Boolean))].sort();
-    clsSel.innerHTML = '<option value="">Semua Kelas</option>' + classes.map((c) => `<option value="${c}">${c}</option>`).join('');
-    clsSel.value = prevCls;
-
-    renderTable();
+  function calcNGain(pre, post) {
+    if (pre == null || post == null) return null;
+    if (pre >= 100) return post >= 100 ? 100 : 0;
+    return Math.round(((post - pre) / (100 - pre)) * 100);
   }
 
   function getFiltered() {
-    const q = document.getElementById('guru-search').value.trim().toLowerCase();
-    const cls = document.getElementById('guru-class-filter').value;
+    const q = (searchEl.value || '').trim().toLowerCase();
+    const cls = classFilterEl.value;
+    const kkm = kkmFilterEl.value;
     return allRows.filter((r) => {
-      if (cls && r.kelas !== cls) return false;
+      if (cls && (r.kelas || '') !== cls) return false;
+      if (kkm === 'remidi' && (r.post_test_score == null || r.post_test_score >= KKM)) return false;
+      if (kkm === 'pass' && (r.post_test_score == null || r.post_test_score < KKM)) return false;
       if (!q) return true;
-      return `${r.nama || ''} ${r.nis || ''} ${r.sekolah || ''}`.toLowerCase().includes(q);
+      return `${r.nis || ''} ${r.nama || ''} ${r.kelas || ''} ${r.sekolah || ''}`.toLowerCase().includes(q);
     });
   }
 
   function renderTable() {
     const rows = getFiltered();
-    statusEl.textContent = `${rows.length} siswa ditampilkan`;
+    document.getElementById('kpi-total').textContent = rows.length;
+    const pres = rows.filter((r) => r.pre_test_score != null).map((r) => r.pre_test_score);
+    const posts = rows.filter((r) => r.post_test_score != null).map((r) => r.post_test_score);
+    const avgPre = pres.length ? Math.round(pres.reduce((a, b) => a + b, 0) / pres.length) : null;
+    const avgPost = posts.length ? Math.round(posts.reduce((a, b) => a + b, 0) / posts.length) : null;
+    const ngains = rows.map((r) => calcNGain(r.pre_test_score, r.post_test_score)).filter((v) => v != null);
+    const avgNGain = ngains.length ? Math.round(ngains.reduce((a, b) => a + b, 0) / ngains.length) : null;
+    const remidiCount = rows.filter((r) => r.post_test_score != null && r.post_test_score < KKM).length;
+    const avgScore = rows.length ? Math.round(rows.reduce((a, b) => a + (b.game_score || 0), 0) / rows.length) : 0;
 
-    document.getElementById('kpi-total').textContent = String(rows.length);
-    const pres = rows.map((r) => r.pre_test_score).filter((v) => typeof v === 'number');
-    const posts = rows.map((r) => r.post_test_score).filter((v) => typeof v === 'number');
-    const avg = (arr) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
-    const avgPre = avg(pres);
-    const avgPost = avg(posts);
-    document.getElementById('kpi-pre').textContent = avgPre !== null ? `${avgPre}` : '—';
-    document.getElementById('kpi-post').textContent = avgPost !== null ? `${avgPost}` : '—';
-    document.getElementById('kpi-gain').textContent = (avgPre !== null && avgPost !== null) ? `Rata-rata ${avgPost - avgPre >= 0 ? '+' : ''}${avgPost - avgPre} poin` : 'Evaluasi Akhir';
-    const avgScore = rows.length ? Math.round(rows.reduce((a, r) => a + (Number(r.game_score) || 0), 0) / rows.length) : 0;
-    document.getElementById('kpi-score').textContent = avgScore.toLocaleString('id-ID');
+    document.getElementById('kpi-prepost').textContent = `${avgPre ?? '—'} → ${avgPost ?? '—'}`;
+    document.getElementById('kpi-ngain').textContent = avgNGain != null ? `Rata-rata N-Gain: ${avgNGain}%` : 'Belum ada data Post-Test';
+    document.getElementById('kpi-remidi').textContent = remidiCount;
+    document.getElementById('kpi-score').textContent = avgScore;
 
-    const tbody = document.getElementById('guru-tbody');
-    if (rows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--fg-50);padding:28px">Belum ada data siswa tersinkron. Pastikan GRANT SELECT, INSERT, UPDATE sudah dijalankan di Supabase SQL Editor.</td></tr>';
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;color:var(--fg-50);padding:26px">Belum ada data siswa yang cocok.</td></tr>';
       return;
     }
 
     tbody.innerHTML = rows.map((r, i) => {
-      const pre = typeof r.pre_test_score === 'number' ? r.pre_test_score : null;
-      const post = typeof r.post_test_score === 'number' ? r.post_test_score : null;
-      const gainHtml = (pre !== null && post !== null)
-        ? `<span class="pill-gain${post - pre < 0 ? ' neg' : ''}">${post - pre >= 0 ? '+' : ''}${post - pre}</span>`
-        : '—';
-      const modCount = Array.isArray(r.completed_modules) ? r.completed_modules.length : 0;
-      const upd = r.updated_at ? new Date(r.updated_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' }) : '—';
+      const ng = calcNGain(r.pre_test_score, r.post_test_score);
+      const ngHtml = ng == null ? '—' : `<span class="pill-gain ${ng < 0 ? 'neg' : ''}">${ng >= 0 ? '+' : ''}${ng}%</span>`;
+      const kkmHtml = r.post_test_score == null
+        ? '<span style="color:var(--fg-50);font-size:11px">Belum Ujian</span>'
+        : (r.post_test_score >= KKM ? '<span class="badge-kkm pass">Kompeten</span>' : '<span class="badge-kkm remidi">Remidi</span>');
+      const fixedLen = Array.isArray(r.game_state?.fixedBuildings) ? r.game_state.fixedBuildings.length : 0;
       return `
         <tr>
           <td style="font-family:var(--mono);color:var(--fg-50)">${i + 1}</td>
           <td style="font-family:var(--mono)">${r.nis || '—'}</td>
-          <td style="font-weight:600">${r.nama || '—'}</td>
+          <td style="font-weight:600;color:var(--fg)">${r.nama || '—'}</td>
           <td>${r.kelas || '—'}</td>
-          <td style="font-family:var(--mono)">${pre !== null ? pre : '—'}</td>
-          <td style="font-family:var(--mono)">${post !== null ? post : '—'}</td>
-          <td>${gainHtml}</td>
-          <td style="font-family:var(--mono)">${modCount}/7</td>
-          <td style="font-family:var(--mono);color:var(--accent-2);font-weight:600">${Number(r.game_score) || 0}</td>
-          <td style="font-family:var(--mono)">${Math.min(6, Number(r.repaired_count) || 0)}/6</td>
+          <td style="font-family:var(--mono)">${r.pre_test_score ?? '—'}</td>
+          <td style="font-family:var(--mono)">${r.post_test_score ?? '—'}</td>
+          <td>${ngHtml}</td>
+          <td>${kkmHtml}</td>
+          <td style="font-family:var(--mono)">${fixedLen}/6</td>
+          <td style="font-family:var(--mono);color:var(--accent-2);font-weight:600">${r.game_score || 0}</td>
           <td>${r.rank || 'Intern Tech'}</td>
-          <td style="font-family:var(--mono);color:var(--fg-50)">${upd}</td>
+          <td class="no-print"><button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:11px;color:#fca5a5" data-reset="${r.nis}">Reset</button></td>
         </tr>
       `;
     }).join('');
+
+    tbody.querySelectorAll('[data-reset]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const nis = btn.dataset.reset;
+        if (!confirm(`Reset seluruh progres game & nilai ujian untuk NIS ${nis}?`)) return;
+        const res = await resetStudentProgressInCloud(nis);
+        if (res.ok) { statusEl.textContent = `Progres NIS ${nis} berhasil direset ✓`; loadData(); }
+        else statusEl.textContent = `Gagal mereset NIS ${nis}.`;
+      });
+    });
   }
 
-  document.getElementById('btn-refresh').addEventListener('click', loadData);
-  document.getElementById('guru-search').addEventListener('input', renderTable);
-  document.getElementById('guru-class-filter').addEventListener('change', renderTable);
+  async function loadData() {
+    statusEl.textContent = 'Mengambil data terbaru dari Supabase...';
+    allRows = await fetchAllStudents();
+    const classes = [...new Set(allRows.map((r) => r.kelas).filter(Boolean))].sort();
+    const prev = classFilterEl.value;
+    classFilterEl.innerHTML = '<option value="">Semua Kelas</option>' + classes.map((c) => `<option value="${c}">${c}</option>`).join('');
+    classFilterEl.value = prev;
+    statusEl.textContent = `Sinkronisasi berhasil · ${allRows.length} siswa · ${new Date().toLocaleTimeString('id-ID')}`;
+    renderTable();
+  }
 
+  // --- TAB 2: TOWER & BTS QUESTION CMS ---
+  async function loadTowerCms() {
+    towerMap = {};
+    for (const [id, d] of Object.entries(DEFAULT_NODE_QUESTIONS)) {
+      towerMap[id] = { node_id: id, tower_name: `Relay Node / Tower ${id}`, question: d.q, options: [...d.opts], correct_index: d.ans, explanation: d.exp };
+    }
+    const rows = await fetchTowerQuestions();
+    for (const r of rows) {
+      if (r.node_id) towerMap[r.node_id] = r;
+    }
+    renderTowerList();
+    selectTower(activeTowerId);
+  }
+
+  function renderTowerList() {
+    const el = document.getElementById('tower-list');
+    el.innerHTML = Object.values(towerMap).map((t) => `
+      <button type="button" class="cms-item ${t.node_id === activeTowerId ? 'active' : ''}" data-tid="${t.node_id}">
+        <div style="font-family:var(--mono);font-size:11px;color:#38bdf8">${t.node_id} · ${t.tower_name}</div>
+        <div style="font-size:12.5px;margin-top:3px;color:var(--fg-80)">${t.question.slice(0, 72)}...</div>
+      </button>
+    `).join('');
+    el.querySelectorAll('[data-tid]').forEach((b) => b.addEventListener('click', () => selectTower(b.dataset.tid)));
+  }
+
+  function selectTower(id) {
+    activeTowerId = id;
+    const t = towerMap[id];
+    if (!t) return;
+    document.getElementById('tf-name').value = t.tower_name || id;
+    document.getElementById('tf-q').value = t.question || '';
+    for (let i = 0; i < 4; i++) document.getElementById(`tf-o${i}`).value = (t.options && t.options[i]) || '';
+    document.getElementById('tf-ans').value = String(t.correct_index ?? 0);
+    document.getElementById('tf-exp').value = t.explanation || '';
+    renderTowerList();
+  }
+
+  document.getElementById('tower-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const row = {
+      node_id: activeTowerId,
+      tower_name: document.getElementById('tf-name').value.trim(),
+      question: document.getElementById('tf-q').value.trim(),
+      options: [0, 1, 2, 3].map((i) => document.getElementById(`tf-o${i}`).value.trim()),
+      correct_index: Number(document.getElementById('tf-ans').value),
+      explanation: document.getElementById('tf-exp').value.trim(),
+    };
+    const res = await upsertTowerQuestion(row);
+    const st = document.getElementById('tower-cms-status');
+    if (res.ok) {
+      towerMap[activeTowerId] = row;
+      renderTowerList();
+      st.textContent = `Soal ${activeTowerId} tersimpan ke Supabase ✓`;
+    } else {
+      st.textContent = `Gagal simpan (pastikan SQL schema terbaru sudah dijalankan di Supabase!)`;
+    }
+  });
+
+  document.getElementById('tf-reset').addEventListener('click', () => {
+    const d = DEFAULT_NODE_QUESTIONS[activeTowerId];
+    if (!d) return;
+    towerMap[activeTowerId] = { node_id: activeTowerId, tower_name: `Relay Node / Tower ${activeTowerId}`, question: d.q, options: [...d.opts], correct_index: d.ans, explanation: d.exp };
+    selectTower(activeTowerId);
+  });
+
+  // --- TAB 3: PRE-TEST & POST-TEST QUESTION CMS ---
+  async function loadExamCms() {
+    examRows = await fetchExamQuestions('all');
+    renderExamList();
+    if (examRows.length > 0) selectExam(examRows[0].id);
+  }
+
+  function renderExamList() {
+    const el = document.getElementById('exam-list');
+    if (!examRows.length) {
+      el.innerHTML = '<div style="padding:18px;font-size:12.5px;color:var(--fg-50)">Database soal ujian masih kosong (ujian memakai 10 soal bawaan). Klik <b>Impor 10 Soal Bawaan</b> untuk mulai mengedit!</div>';
+      return;
+    }
+    el.innerHTML = examRows.map((r) => `
+      <button type="button" class="cms-item ${r.id === activeExamId ? 'active' : ''}" data-eid="${r.id}">
+        <div style="font-family:var(--mono);font-size:10.5px;color:#facc15">${r.id} · ${r.exam_mode.toUpperCase()}</div>
+        <div style="font-size:12.5px;margin-top:3px;color:var(--fg-80)">${r.question.slice(0, 74)}...</div>
+      </button>
+    `).join('');
+    el.querySelectorAll('[data-eid]').forEach((b) => b.addEventListener('click', () => selectExam(b.dataset.eid)));
+  }
+
+  function selectExam(id) {
+    activeExamId = id;
+    const r = examRows.find((x) => x.id === id);
+    if (!r) return;
+    document.getElementById('ef-id').value = r.id;
+    document.getElementById('ef-mode').value = r.exam_mode || 'both';
+    document.getElementById('ef-q').value = r.question || '';
+    for (let i = 0; i < 4; i++) document.getElementById(`ef-o${i}`).value = (r.options && r.options[i]) || '';
+    document.getElementById('ef-ans').value = String(r.correct_index ?? 0);
+    document.getElementById('ef-exp').value = r.explanation || '';
+    renderExamList();
+  }
+
+  document.getElementById('btn-new-exam').addEventListener('click', () => {
+    activeExamId = `EX${String(examRows.length + 1).padStart(2, '0')}`;
+    document.getElementById('ef-id').value = activeExamId;
+    document.getElementById('ef-mode').value = 'both';
+    document.getElementById('ef-q').value = '';
+    for (let i = 0; i < 4; i++) document.getElementById(`ef-o${i}`).value = '';
+    document.getElementById('ef-ans').value = '0';
+    document.getElementById('ef-exp').value = '';
+  });
+
+  document.getElementById('btn-seed-exam').addEventListener('click', async () => {
+    const st = document.getElementById('exam-cms-status');
+    st.textContent = 'Mengimpor 10 soal bawaan ke Supabase...';
+    for (const row of DEFAULT_EXAM_SEED) await upsertExamQuestion(row);
+    st.textContent = '10 Soal Bawaan berhasil diimpor ke Supabase ✓';
+    loadExamCms();
+  });
+
+  document.getElementById('exam-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const row = {
+      id: document.getElementById('ef-id').value.trim(),
+      exam_mode: document.getElementById('ef-mode').value,
+      sort_order: examRows.length + 1,
+      question: document.getElementById('ef-q').value.trim(),
+      options: [0, 1, 2, 3].map((i) => document.getElementById(`ef-o${i}`).value.trim()),
+      correct_index: Number(document.getElementById('ef-ans').value),
+      explanation: document.getElementById('ef-exp').value.trim(),
+    };
+    const res = await upsertExamQuestion(row);
+    const st = document.getElementById('exam-cms-status');
+    if (res.ok) { st.textContent = `Soal ${row.id} tersimpan ke Supabase ✓`; await loadExamCms(); selectExam(row.id); }
+    else st.textContent = 'Gagal menyimpan (pastikan SQL schema terbaru sudah dijalankan di Supabase!).';
+  });
+
+  document.getElementById('ef-delete').addEventListener('click', async () => {
+    const id = document.getElementById('ef-id').value.trim();
+    if (!id || !confirm(`Hapus soal ujian ${id}?`)) return;
+    await deleteExamQuestion(id);
+    document.getElementById('exam-cms-status').textContent = `Soal ${id} dihapus ✓`;
+    loadExamCms();
+  });
+
+  // Tab switching
+  document.querySelectorAll('.guru-tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.guru-tab').forEach((b) => b.classList.toggle('active', b === btn));
+      const t = btn.dataset.tab;
+      document.getElementById('tab-rekap').style.display = t === 'rekap' ? 'flex' : 'none';
+      document.getElementById('tab-tower').style.display = t === 'tower' ? 'block' : 'none';
+      document.getElementById('tab-exam').style.display = t === 'exam' ? 'block' : 'none';
+    });
+  });
+
+  // Print & Export CSV
+  document.getElementById('btn-print-report').addEventListener('click', () => {
+    document.getElementById('print-date').textContent = new Date().toLocaleString('id-ID');
+    window.print();
+  });
   document.getElementById('btn-export-all').addEventListener('click', () => {
     const rows = getFiltered();
-    const header = ['NIS', 'Nama', 'Kelas', 'Sekolah', 'PreTest', 'PostTest', 'Kurikulum', 'Skor3D', 'GedungSelesai', 'Pangkat'];
-    const csvRows = [header, ...rows.map((r) => [
-      r.nis || '', r.nama || '', r.kelas || '', r.sekolah || '',
-      r.pre_test_score ?? '-', r.post_test_score ?? '-',
-      `${Array.isArray(r.completed_modules) ? r.completed_modules.length : 0}/7`,
-      Number(r.game_score) || 0, `${Math.min(6, Number(r.repaired_count) || 0)}/6`, r.rank || 'Intern Tech',
-    ])];
-    const csv = csvRows.map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const header = ['NIS', 'Nama', 'Kelas', 'Sekolah', 'PreTest', 'PostTest', 'NGainPct', 'StatusKKM', 'GedungSelesai', 'Skor3D', 'Pangkat'];
+    const lines = [header.join(',')];
+    for (const r of rows) {
+      const ng = calcNGain(r.pre_test_score, r.post_test_score);
+      const kkm = r.post_test_score == null ? 'Belum' : (r.post_test_score >= KKM ? 'Kompeten' : 'Remidi');
+      const fixed = Array.isArray(r.game_state?.fixedBuildings) ? r.game_state.fixedBuildings.length : 0;
+      lines.push([r.nis, r.nama, r.kelas, r.sekolah, r.pre_test_score ?? '', r.post_test_score ?? '', ng ?? '', kkm, `${fixed}/6`, r.game_score || 0, r.rank || 'Intern Tech'].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-    a.download = `rekap-nilai-nettracehero-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.href = URL.createObjectURL(blob);
+    a.download = `Rekap-Nilai-NetTraceHero-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
   });
+
+  searchEl.addEventListener('input', renderTable);
+  classFilterEl.addEventListener('change', renderTable);
+  kkmFilterEl.addEventListener('change', renderTable);
+  document.getElementById('btn-refresh').addEventListener('click', loadData);
+  document.getElementById('btn-guru-lock').addEventListener('click', () => { clearAuthSession(); window.location.replace('./auth.html'); });
+
+  const session = getAuthSession();
+  if (isTeacherSession(session)) {
+    pinView.style.display = 'none';
+    dashView.style.display = 'flex';
+    loadData();
+    loadTowerCms();
+    loadExamCms();
+  } else {
+    pinView.style.display = 'block';
+    dashView.style.display = 'none';
+  }
 </script>
 </body>
 </html>

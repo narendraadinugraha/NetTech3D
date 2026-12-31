@@ -1,6 +1,7 @@
-// hud/node-quiz.js — Quick TKJ Troubleshooting Quiz Modal for Repairing Outdoor Towers & Fiber Cabinets
+// hud/node-quiz.js — Quick TKJ Troubleshooting Quiz Modal (Auto-Syncs Custom Questions from Supabase!)
+import { fetchTowerQuestions } from '../supabase-sync.js';
 
-const NODE_QUESTIONS = {
+export const DEFAULT_NODE_QUESTIONS = {
   N1: {
     q: 'Lampu indikator LOS pada kotak fiber optik menyala merah berkedip. Artinya adalah...',
     opts: ['Koneksi normal 10 Gbps', 'Loss of Signal — sinyal optik terputus atau kabel tertekuk', 'Baterai UPS penuh', 'DHCP server aktif'],
@@ -63,9 +64,25 @@ const NODE_QUESTIONS = {
   },
 };
 
-const FALLBACK_Q = NODE_QUESTIONS.N1;
+const NODE_QUESTIONS = { ...DEFAULT_NODE_QUESTIONS };
+const FALLBACK_Q = DEFAULT_NODE_QUESTIONS.N1;
 let modalEl = null;
 let openNow = false;
+
+// Hydrate teacher-edited tower questions from Supabase in background
+fetchTowerQuestions().then((rows) => {
+  if (!Array.isArray(rows) || rows.length === 0) return;
+  for (const r of rows) {
+    if (r.node_id && r.question && Array.isArray(r.options) && r.options.length >= 2) {
+      NODE_QUESTIONS[r.node_id] = {
+        q: r.question,
+        opts: r.options,
+        ans: Number(r.correct_index) || 0,
+        exp: r.explanation || '',
+      };
+    }
+  }
+});
 
 function ensureStyles() {
   if (document.getElementById('nq-style')) return;

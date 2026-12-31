@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { openNodeQuiz, isNodeQuizOpen } from './hud/node-quiz.js';
+import { syncStudentToCloud, fetchStudentByNis, getActiveStudentNis } from './supabase-sync.js';
 
 /**
  * sim.js — Gameplay simulation:
@@ -304,44 +305,121 @@ export function createSim(world, player, fx) {
     return 'Intern Tech';
   }
 
+  const activeNis = getActiveStudentNis();
+  const ACCOUNT_SAVE_KEY = activeNis ? `nettech_nyc_save_${activeNis}` : SAVE_KEY;
+
+  function buildGameStateSnapshot() {
+    return {
+      score: stats.score,
+      highScore: stats.highScore,
+      shift: stats.shift,
+      repairedCount: stats.repairedCount,
+      unlockedLevel: stats.unlockedLevel,
+      upgrades: { ...upgrades },
+      fixedBuildings: world.buildings.filter((b) => b.status === 'online').map((b) => b.id),
+      fixedNodes: (world.nodes || []).filter((n) => n.status === 'online').map((n) => n.id),
+      calibratedBts: (world.mountainBtsStations || []).filter((s) => s.calibrated).map((s) => s.id),
+    };
+  }
+
+  function applyGameStateSnapshot(data) {
+    if (!data || typeof data !== 'object') return false;
+    if (typeof data.score === 'number') stats.score = data.score;
+    if (typeof data.highScore === 'number') stats.highScore = data.highScore;
+    if (typeof data.shift === 'number') stats.shift = Math.max(1, data.shift);
+    if (typeof data.repairedCount === 'number') stats.repairedCount = data.repairedCount;
+    if (typeof data.unlockedLevel === 'number') stats.unlockedLevel = Math.max(1, Math.min(world.buildings.length, data.unlockedLevel));
+    if (data.upgrades) {
+      upgrades.turbo_van = Boolean(data.upgrades.turbo_van);
+      upgrades.fast_toolkit = Boolean(data.upgrades.fast_toolkit);
+      upgrades.lan_analyzer = Boolean(data.upgrades.lan_analyzer);
+      if (upgrades.turbo_van) player.setTurboEnabled(true);
+    }
+    if (Array.isArray(data.fixedBuildings) && data.fixedBuildings.length > 0) {
+      const fixedSet = new Set(data.fixedBuildings);
+      let count = 0;
+      for (const b of world.buildings) {
+        if (fixedSet.has(b.id)) {
+          b.status = 'online';
+          count++;
+        }
+      }
+      stats.buildingsFixed = count;
+    }
+    if (Array.isArray(data.fixedNodes) && data.fixedNodes.length > 0 && world.nodes) {
+      const nSet = new Set(data.fixedNodes);
+      for (const n of world.nodes) {
+        if (nSet.has(n.id)) {
+          n.status = 'online';
+          if (n.ledMat) n.ledMat.color.setHex(0x22c55e);
+        }
+      }
+    }
+    if (Array.isArray(data.calibratedBts) && data.calibratedBts.length > 0 && world.mountainBtsStations) {
+      const bSet = new Set(data.calibratedBts);
+      for (const s of world.mountainBtsStations) {
+        if (bSet.has(s.id)) {
+          s.calibrated = true;
+          if (s.ringMat) s.ringMat.color.setHex(0x22c55e);
+        }
+      }
+    }
+    stats.rank = computeRank(stats.score);
+    return true;
+  }
+
   function saveProgress() {
     stats.highScore = Math.max(stats.highScore, stats.score);
     stats.rank = computeRank(stats.score);
+    const snap = buildGameStateSnapshot();
     try {
-      localStorage.setItem(
-        SAVE_KEY,
-        JSON.stringify({
-          score: stats.score,
-          highScore: stats.highScore,
-          shift: stats.shift,
-          repairedCount: stats.repairedCount,
-          upgrades,
-        })
-      );
+      const json = JSON.stringify(snap);
+      localStorage.setItem(ACCOUNT_SAVE_KEY, json);
+      localStorage.setItem(SAVE_KEY, json);
     } catch {
       // Ignore storage quota / private mode errors
+    }
+    // Non-blocking cloud save to Supabase per account!
+    if (activeNis) {
+      syncStudentToCloud({
+        nis: activeNis,
+        game_score: stats.score,
+        repaired_count: stats.repairedCount,
+        rank: stats.rank,
+        upgrades,
+        game_state: snap,
+      });
     }
   }
 
   function loadProgress() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return false;
-      const data = JSON.parse(raw);
-      if (typeof data.score === 'number') stats.score = data.score;
-      if (typeof data.highScore === 'number') stats.highScore = data.highScore;
-      if (typeof data.shift === 'number') stats.shift = Math.max(1, data.shift);
-      if (typeof data.repairedCount === 'number') stats.repairedCount = data.repairedCount;
-      if (data.upgrades) {
-        upgrades.turbo_van = Boolean(data.upgrades.turbo_van);
-        upgrades.fast_toolkit = Boolean(data.upgrades.fast_toolkit);
-        upgrades.lan_analyzer = Boolean(data.upgrades.lan_analyzer);
-        if (upgrades.turbo_van) player.setTurboEnabled(true);
-      }
-      stats.rank = computeRank(stats.score);
-      return true;
+      const raw = localStorage.getItem(ACCOUNT_SAVE_KEY) || (!activeNis ? localStorage.getItem(SAVE_KEY) : null);
+      if (raw) applyGameStateSnapshot(JSON.parse(raw));
     } catch {
-      return false;
+      // Ignore localStorage parse errors
+    }
+    // Hydrate latest cloud progress from Supabase so progress NEVER resets on close or new device!
+    if (activeNis) {
+      fetchStudentByNis(activeNis).then((row) => {
+        if (!row) return;
+        const gs = row.game_state && Object.keys(row.game_state).length > 0 ? row.game_state : null;
+        if (gs && (gs.score || 0) >= stats.score) {
+          applyGameStateSnapshot(gs);
+          try {
+            const json = JSON.stringify(buildGameStateSnapshot());
+            localStorage.setItem(ACCOUNT_SAVE_KEY, json);
+            localStorage.setItem(SAVE_KEY, json);
+          } catch {}
+        } else if (typeof row.game_score === 'number' && row.game_score > stats.score) {
+          applyGameStateSnapshot({
+            score: row.game_score,
+            highScore: row.game_score,
+            repairedCount: row.repaired_count || 0,
+            upgrades: row.upgrades || {},
+          });
+        }
+      });
     }
   }
   loadProgress();
@@ -873,6 +951,7 @@ export function createSim(world, player, fx) {
     completeBuildingCase,
     isBuildingAccessible,
     toggleFreeEntryMode,
+    saveProgress,
     onOpenCaseModal(fn) {
       onOpenCaseModal = fn;
     },
