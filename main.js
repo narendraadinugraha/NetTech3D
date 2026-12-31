@@ -140,6 +140,10 @@ function applyQualityUI(mode) {
   elQuality.textContent = mode.toUpperCase();
   startQualityBtns.forEach((b) => b.classList.toggle('active', b.dataset.q === mode));
 }
+// Smart default quality: Mobile/Touch starts on MEDIUM for instant smooth 60 FPS; Desktop starts on HIGH
+if (window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 860)) {
+  applyQualityUI('medium');
+}
 
 startQualityBtns.forEach((b) => {
   b.addEventListener('click', () => {
@@ -1433,6 +1437,16 @@ let lightningCooldown = 5.5;
 let smoothRainIntensity = 0.0;
 
 pipeline.start((dt, time, fps) => {
+  const fullOverlayActive = repairLab.isActive() || isNetTraceOSOpen() || bigmapOpen || shopOpen;
+  if (pipeline.setWorldRenderSkipped) pipeline.setWorldRenderSkipped(fullOverlayActive);
+
+  if (fullOverlayActive) {
+    repairLab.tick(dt, time);
+    if (holoMap3D) holoMap3D.tick(dt, time);
+    if (garage3D) garage3D.tick(dt, time);
+    return;
+  }
+
   const isIndoors = Boolean(world.getActiveInterior());
   if (pipeline.setIndoorMode) pipeline.setIndoorMode(isIndoors);
 
@@ -1602,24 +1616,45 @@ pipeline.start((dt, time, fps) => {
   if (garage3D) garage3D.tick(dt, time);
 });
 
-// --- Smart Auto-Pause when Browser Tab is Minimized / Hidden (Prevents GPU Throttle & Lag!) ---
+// --- Smart Auto-Pause when Browser Tab is Minimized / Hidden (Premium Pause Screen) ---
 let autoPaused = false;
 const pauseOverlay = document.createElement('div');
 pauseOverlay.id = 'auto-pause-overlay';
 pauseOverlay.style.cssText = `
   position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
-  background:rgba(4,7,14,0.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  background:radial-gradient(circle at 50% 42%,rgba(8,18,34,0.72),rgba(3,6,12,0.88));
+  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
   font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#f8fafc;
 `;
 pauseOverlay.innerHTML = `
-  <div style="width:min(400px,92vw);padding:26px 28px;border-radius:18px;text-align:center;
-    background:linear-gradient(155deg,rgba(15,23,42,0.88),rgba(6,10,18,0.96));
-    border:1px solid rgba(56,189,248,0.38);box-shadow:0 32px 80px rgba(0,0,0,0.82)">
-    <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#38bdf8;letter-spacing:0.1em;margin-bottom:8px">HEMAT GPU · AUTO-PAUSE</div>
-    <h2 style="font-family:'Chakra Petch',sans-serif;font-size:24px;font-weight:700;margin:0 0 8px">Game Dijeda Otomatis</h2>
-    <p style="font-size:13px;color:#94a3b8;line-height:1.55;margin:0 0 18px">Render 3D &amp; audio dibekukan saat tab diminimize agar tetap lancar 60 FPS saat dibuka kembali.</p>
-    <button type="button" id="btn-resume-game" style="width:100%;padding:11px 18px;border-radius:10px;border:1px solid #38bdf8;
-      background:#0284c7;color:#fff;font-size:14px;font-weight:700;cursor:pointer">▶ Lanjutkan Bermain</button>
+  <div style="width:min(430px,92vw);padding:30px 30px 26px;border-radius:22px;text-align:center;
+    background:linear-gradient(155deg,rgba(255,255,255,0.085) 0%,rgba(12,18,30,0.84) 55%,rgba(6,10,18,0.95) 100%);
+    border:1px solid rgba(255,255,255,0.18);
+    box-shadow:0 40px 100px rgba(0,0,0,0.85),inset 0 1px 0 rgba(255,255,255,0.24)">
+    <div style="width:52px;height:52px;margin:0 auto 14px;border-radius:14px;display:grid;place-items:center;
+      background:rgba(14,165,233,0.14);border:1px solid rgba(56,189,248,0.4);box-shadow:0 10px 28px rgba(14,165,233,0.22)">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none">
+        <polygon points="16,2 28,9 28,23 16,30 4,23 4,9" fill="#070d18" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M16 2.5V16M27.5 9.2L16 16M4.5 9.2L16 16M16 29.5V16" stroke="#38bdf8" stroke-width="1.5" stroke-opacity=".75"/>
+        <circle cx="16" cy="16" r="3.4" fill="#facc15"/>
+      </svg>
+    </div>
+    <h2 style="font-family:'Chakra Petch',sans-serif;font-size:26px;font-weight:700;letter-spacing:0.02em;margin:0 0 6px">Permainan Dijeda</h2>
+    <p style="font-size:13px;color:#94a3b8;line-height:1.5;margin:0 0 18px">Progres misimu di Kota New York tetap aman tersimpan.</p>
+    <div id="pause-stats-bar" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px;
+      padding:10px 12px;border-radius:12px;background:rgba(5,9,18,0.68);border:1px solid rgba(148,163,184,0.16);
+      font-family:'JetBrains Mono',monospace;font-size:11px">
+      <div><span style="display:block;color:#64748b;font-size:9.5px">GEDUNG</span><b id="ps-fixed" style="color:#f8fafc;font-size:14px">0/6</b></div>
+      <div><span style="display:block;color:#64748b;font-size:9.5px">SKOR</span><b id="ps-score" style="color:#38bdf8;font-size:14px">0</b></div>
+      <div><span style="display:block;color:#64748b;font-size:9.5px">UPTIME</span><b id="ps-uptime" style="color:#45d483;font-size:14px">100%</b></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:9px">
+      <button type="button" id="btn-resume-game" style="width:100%;padding:12px 18px;border-radius:12px;border:1px solid rgba(125,211,252,0.65);
+        background:linear-gradient(180deg,#38bdf8 0%,#0284c7 100%);color:#031522;font-size:14px;font-weight:700;cursor:pointer;
+        box-shadow:0 12px 28px rgba(14,165,233,0.35)">▶ Lanjutkan Bermain</button>
+      <a href="./index.html" style="display:block;width:100%;padding:10px 16px;border-radius:12px;text-decoration:none;
+        border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.04);color:#cbd5e1;font-size:13px;font-weight:600">← Kembali ke Dashboard LMS</a>
+    </div>
   </div>
 `;
 document.body.appendChild(pauseOverlay);
@@ -1644,6 +1679,12 @@ document.addEventListener('visibilitychange', () => {
     if (!inStartMenu) {
       autoPaused = true;
       player.setInputPaused(true);
+      const pf = pauseOverlay.querySelector('#ps-fixed');
+      const ps = pauseOverlay.querySelector('#ps-score');
+      const pu = pauseOverlay.querySelector('#ps-uptime');
+      if (pf) pf.textContent = `${sim.stats.buildingsFixed}/${world.buildings.length}`;
+      if (ps) ps.textContent = String(sim.stats.score);
+      if (pu) pu.textContent = `${sim.stats.uptime}%`;
       pauseOverlay.style.display = 'flex';
     }
   } else if (inStartMenu) {

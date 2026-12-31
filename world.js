@@ -7527,10 +7527,11 @@ export function createWorld(scene) {
       c.mesh.rotation.set(Math.atan2(yBack - yFront, wb * 2), c.yaw, 0, 'YXZ');
     }
 
-    // Update 392 Instanced Articulated Sidewalk & Beach Pedestrians (distance-culled matrix updates for 60 FPS!)
+    // Update 392 Instanced Articulated Sidewalk & Beach Pedestrians (30 Hz + 115m culling for silky 60 FPS!)
     const pxRef = playerPos ? playerPos.x : 0;
     const pzRef = playerPos ? playerPos.z : 0;
     let pedDirty = false;
+    const doPedMatrix = Math.floor(time * 30) !== Math.floor((time - dt) * 30);
     for (let i = 0; i < pedestrians.length; i++) {
       const p = pedestrians[i];
       p.pos += p.dir * p.spd * dt;
@@ -7543,11 +7544,12 @@ export function createWorld(scene) {
         p.dir = 1;
         p.yaw = p.axis === 'z' ? 0 : Math.PI / 2;
       }
+      if (!doPedMatrix) continue;
       const wx = p.axis === 'x' ? p.pos : p.fixed;
       const wz = p.axis === 'z' ? p.pos : p.fixed;
       const dSq = (wx - pxRef) * (wx - pxRef) + (wz - pzRef) * (wz - pzRef);
-      if (dSq < 210 * 210) {
-        p.phase += dt * 7.5;
+      if (dSq < 115 * 115) {
+        p.phase += dt * 14.5;
         const swing = Math.sin(p.phase) * 0.55;
         const bob = Math.abs(Math.sin(p.phase)) * 0.055;
         writePedestrianMatrices(i, wx, 0.22 + bob, wz, p.yaw, swing);

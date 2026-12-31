@@ -27,6 +27,8 @@ export function createPipeline(container) {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   // Tone mapping & sRGB output are handled in the HDR composite pass
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -977,6 +979,7 @@ export function createPipeline(container) {
     lastShadowZ = sz;
     sunLight.target.position.set(sx, 0, sz);
     sunLight.position.set(sx + sunOffset.x, sunOffset.y, sz + sunOffset.z);
+    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
   }
 
   function onResize() {
@@ -1006,6 +1009,13 @@ export function createPipeline(container) {
   let qualityMode = 'high'; // 'high' | 'medium' | 'low'
   let enableClouds = true;
   let enableMotionBlur = true;
+  let skipWorldRender = false;
+  let shadowFrameCounter = 0;
+  let lowFpsTimer = 0;
+
+  function setWorldRenderSkipped(skip) {
+    skipWorldRender = Boolean(skip);
+  }
 
   function setQuality(mode) {
     qualityMode = mode;
@@ -1015,19 +1025,24 @@ export function createPipeline(container) {
       enableMotionBlur = true;
       compositeMat.uniforms.uSsaoStrength.value = 0.42;
       renderer.shadowMap.enabled = true;
+      camera.far = 1450;
     } else if (mode === 'medium') {
-      dpr = Math.min(window.devicePixelRatio, 1.25);
-      enableClouds = false; // Huge FPS boost on school/office laptops
+      dpr = Math.min(window.devicePixelRatio, 1.2);
+      enableClouds = false;
       enableMotionBlur = true;
       compositeMat.uniforms.uSsaoStrength.value = 0.0;
       renderer.shadowMap.enabled = true;
+      camera.far = 820;
     } else {
       dpr = 1.0;
       enableClouds = false;
       enableMotionBlur = false;
       compositeMat.uniforms.uSsaoStrength.value = 0.0;
       renderer.shadowMap.enabled = false;
+      camera.far = 560;
     }
+    camera.updateProjectionMatrix();
+    if (renderer.shadowMap.enabled) renderer.shadowMap.needsUpdate = true;
     onResize();
     return qualityMode;
   }
@@ -1037,12 +1052,30 @@ export function createPipeline(container) {
   }
 
   function renderHDRWithBloom(timeSec, dt) {
+    // Refresh shadow map at ~20 Hz (every 3rd frame) -> 66% less shadow GPU cost, visually identical!
+    if (renderer.shadowMap.enabled) {
+      shadowFrameCounter = (shadowFrameCounter + 1) % 3;
+      if (shadowFrameCounter === 0) renderer.shadowMap.needsUpdate = true;
+    }
+
+    // Ultra-fast direct render on LOW mode (skips multi-pass HDR/Bloom/FXAA for 60 FPS on entry hardware)
+    if (qualityMode === 'low') {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+      renderer.toneMapping = THREE.NoToneMapping;
+      renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+      return;
+    }
+
     // 1. Render 3D scene into HalfFloat HDR target (with depthTexture)
     renderer.setRenderTarget(hdrTarget);
     renderer.clear();
     renderer.render(scene, camera);
 
-    // 2. Ray-march Volumetric Clouds at half resolution (disabled indoors or on Low quality!)
+    // 2. Ray-march Volumetric Clouds at half resolution (disabled indoors or on Medium/Low!)
     if (enableClouds && !indoorRenderMode) {
       cloudMat.uniforms.uInvProjection.value.copy(camera.projectionMatrixInverse);
       cloudMat.uniforms.uCameraMatrixWorld.value.copy(camera.matrixWorld);
@@ -1057,8 +1090,8 @@ export function createPipeline(container) {
       renderer.clearColor();
     }
 
-    // 3. 6-Level Pyramid Bloom: Downsample 1/2 -> 1/64, then Additive Tent Upsample back to M[0]
-    const mipLevels = qualityMode === 'low' ? 3 : bloomMips.length;
+    // 3. Crisp 4-Level (High) / 3-Level (Medium) Pyramid Bloom — saves 4 shader passes/frame with crisp glow!
+    const mipLevels = qualityMode === 'high' ? 4 : 3;
     let prevTex = hdrTarget.texture;
     let prevW = hdrTarget.width;
     let prevH = hdrTarget.height;
@@ -1135,9 +1168,23 @@ export function createPipeline(container) {
         console.error('[NetTraceHero] Tick error recovered:', err);
       }
 
-      // Keep sky dome centered on camera
-      skyMesh.position.copy(camera.position);
-      renderHDRWithBloom(timeSec, dt);
+      // Keep sky dome centered on camera & render main NYC world only when not covered by full-screen lab/OS
+      if (!skipWorldRender) {
+        skyMesh.position.copy(camera.position);
+        renderHDRWithBloom(timeSec, dt);
+
+        // Gentle Auto-FPS Governor: only steps down DPR slightly if FPS stays < 34 for 3.5s
+        if (fpsSmoothed < 34 && dpr > 0.9) {
+          lowFpsTimer += dt;
+          if (lowFpsTimer >= 3.5) {
+            lowFpsTimer = 0;
+            dpr = Math.max(0.85, Math.round((dpr - 0.15) * 100) / 100);
+            onResize();
+          }
+        } else {
+          lowFpsTimer = Math.max(0, lowFpsTimer - dt * 0.5);
+        }
+      }
     }
 
     activeFrameFn = frame;
@@ -1220,6 +1267,7 @@ export function createPipeline(container) {
     getTimeOfDay,
     setQuality,
     getQuality: () => qualityMode,
+    setWorldRenderSkipped,
     triggerLightningFlash,
     setMotionSpeed,
     updateShadowFocus,
