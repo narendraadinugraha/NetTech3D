@@ -205,3 +205,48 @@ export async function deleteExamQuestion(id) {
     return { ok: false, reason: String(err) };
   }
 }
+
+// --- Dynamic Course Materials (YouTube Videos, PDF Modules & Teacher Notes) ---
+export async function fetchCourseMaterials() {
+  if (!isSupabaseConfigured()) return [];
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/course_materials?select=*&order=module_id.asc`, {
+      headers: { apikey: SUPABASE_ANON_KEY },
+    });
+    if (!res.ok) return [];
+    return await res.json();
+  } catch {
+    return [];
+  }
+}
+
+export async function upsertCourseMaterial(row) {
+  if (!isSupabaseConfigured()) return { ok: false };
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/course_materials?on_conflict=module_id`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify(row),
+    });
+    return { ok: res.ok, status: res.status };
+  } catch (err) {
+    return { ok: false, reason: String(err) };
+  }
+}
+
+export async function deleteCourseMaterial(moduleId) {
+  if (!isSupabaseConfigured() || !moduleId) return { ok: false };
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/course_materials?module_id=eq.${encodeURIComponent(moduleId)}`, {
+      method: 'DELETE',
+      headers: { apikey: SUPABASE_ANON_KEY },
+    });
+    return { ok: res.ok, status: res.status };
+  } catch (err) {
+    return { ok: false, reason: String(err) };
+  }
+}

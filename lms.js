@@ -1,5 +1,5 @@
 // lms.js — Interactive TKJ LMS Controller integrated with Lumen Studio UI & 3D NYC Game Sync
-import { syncStudentToCloud } from './supabase-sync.js';
+import { syncStudentToCloud, fetchCourseMaterials } from './supabase-sync.js';
 import { getAuthSession } from './auth.js';
 
 const LMS_KEY = 'nettech_lms_state_v1';
@@ -263,6 +263,53 @@ function renderTopologySvg(nodes) {
   return svg + '</svg>';
 }
 
+let activeModTab = 'konsep'; // 'konsep' | 'media' | 'cek'
+let activeTopoIdx = 0;
+let cloudMaterials = {};
+
+const MODULE_QUICK_CHECKS = {
+  m1: { q: 'Pin 1 dan Pin 2 pada standar kabel straight T568B berwarna...', opts: ['Putih-Hijau & Hijau', 'Putih-Oranye & Oranye', 'Biru & Putih-Biru'], ans: 1, exp: 'T568B selalu dimulai dari Pin 1 Putih-Oranye lalu Pin 2 Oranye.' },
+  m2: { q: 'Tiga kanal Wi-Fi 2.4 GHz yang tidak saling tumpang tindih (non-overlapping) adalah...', opts: ['Channel 1, 6, 11', 'Channel 2, 5, 8', 'Channel 3, 7, 10'], ans: 0, exp: 'Channel 1, 6, dan 11 memiliki jarak spektrum aman dari interferensi.' },
+  m3: { q: 'Protokol yang mencegah Broadcast Storm akibat loop kabel pada Switch adalah...', opts: ['DHCP', 'STP (Spanning Tree Protocol)', 'HTTP'], ans: 1, exp: 'STP (seperti Rapid-PVST) otomatis memblokir port loop agar jaringan tidak lumpuh.' },
+  m4: { q: 'Jika ping 8.8.8.8 berhasil tetapi gagal membuka nama domain, bagian yang bermasalah adalah...', opts: ['Kabel Fiber Putus', 'DNS Server', 'Power Supply'], ans: 1, exp: 'Ping IP berhasil menandakan koneksi fisik & gateway normal; gagalnya nama domain berarti masalah DNS.' },
+  m5: { q: 'Batas redaman (Splice Loss) hasil penyambungan Fusion Splicer yang ideal adalah...', opts: ['≤ 0.05 dB', '3.5 dB', '12.0 dB'], ans: 0, exp: 'Inti kaca fiber yang sejajar sempurna menghasilkan rugi redaman sangat kecil (≤ 0.05 dB).' },
+  m6: { q: 'Langkah SOP keselamatan wajib sebelum mencabut Line Card Core Router yang berasap adalah...', opts: ['Tarik paksa saat nyala', 'Matikan Power Breaker Modul (OFF) dulu', 'Cabut kabel monitor'], ans: 1, exp: 'Mematikan daya modul mencegah korsleting & bahaya sengatan listrik.' },
+  m7: { q: 'Nilai sinyal RSSI Microwave BTS manakah yang PALING KUAT?', opts: ['-88 dBm', '-65 dBm', '-44 dBm'], ans: 2, exp: 'Pada skala negatif dBm, nilai yang paling mendekati 0 (-44 dBm) adalah yang terkuat.' },
+};
+
+function toYoutubeEmbed(url) {
+  if (!url) return '';
+  try {
+    const u = url.trim();
+    let id = '';
+    const m1 = u.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+    if (m1) id = m1[1];
+    return id ? `https://www.youtube.com/embed/${id}?rel=0` : '';
+  } catch { return ''; }
+}
+
+fetchCourseMaterials().then((rows) => {
+  if (!Array.isArray(rows) || !rows.length) return;
+  for (const r of rows) {
+    if (!r.module_id) continue;
+    cloudMaterials[r.module_id] = r;
+    const exists = CURRICULUM.find((m) => m.id === r.module_id);
+    if (!exists && r.title) {
+      CURRICULUM.push({
+        id: r.module_id,
+        code: `MODUL GURU · ${r.module_id.toUpperCase()}`,
+        title: r.title,
+        location: 'Materi Tambahan SMK PGRI 6 Surabaya',
+        lead: r.summary || 'Materi tambahan yang disiapkan oleh Guru TKJ.',
+        topology: [{ label: 'Teori', sub: 'Modul PDF' }, { label: 'Video', sub: 'Praktikum' }, { label: 'Lab 3D', sub: 'NetTraceHero' }],
+        points: r.extra_notes ? r.extra_notes.split('\n').filter(Boolean) : ['Pelajari video dan modul PDF pada tab Media & Modul.'],
+        cli: '# Pelajari materi & lanjutkan praktik di Lab 3D',
+      });
+    }
+  }
+  renderCurriculum();
+});
+
 function renderCurriculum() {
   const listEl = document.getElementById('curriculum-list');
   const readerEl = document.getElementById('curriculum-reader');
@@ -271,42 +318,143 @@ function renderCurriculum() {
   listEl.innerHTML = CURRICULUM.map((m) => {
     const done = lmsState.completedModules.includes(m.id);
     const active = m.id === activeModuleId;
+    const cm = cloudMaterials[m.id];
+    const badges = [cm?.youtube_url ? '▶ Video' : '', cm?.pdf_url ? 'PDF' : ''].filter(Boolean).join(' · ');
     return `
       <button type="button" class="lms-mod-btn${active ? ' active' : ''}" data-mod="${m.id}">
-        <div class="lms-mod-top"><span>${m.code}</span><span class="${done ? 'lms-badge-ok' : ''}">${done ? 'SELESAI' : 'BELUM'}</span></div>
-        <div class="lms-mod-title">${m.title}</div>
-        <div class="lms-mod-loc">${m.location}</div>
+        <div class="lms-mod-top"><span>${m.code}</span><span class="${done ? 'lms-badge-ok' : ''}">${done ? 'SELESAI ✓' : 'BELUM'}</span></div>
+        <div class="lms-mod-title">${cm?.title || m.title}</div>
+        <div class="lms-mod-loc">${m.location}${badges ? ` · <b style="color:#38bdf8">${badges}</b>` : ''}</div>
       </button>
     `;
   }).join('');
 
   listEl.querySelectorAll('[data-mod]').forEach((btn) => {
-    btn.addEventListener('click', () => { activeModuleId = btn.dataset.mod; renderCurriculum(); });
+    btn.addEventListener('click', () => {
+      activeModuleId = btn.dataset.mod;
+      activeModTab = 'konsep';
+      activeTopoIdx = 0;
+      renderCurriculum();
+    });
   });
 
   const mod = CURRICULUM.find((m) => m.id === activeModuleId) || CURRICULUM[0];
+  const cm = cloudMaterials[mod.id] || {};
   const isDone = lmsState.completedModules.includes(mod.id);
+  const titleText = cm.title || mod.title;
+  const leadText = cm.summary || mod.lead;
+  const ytEmbed = toYoutubeEmbed(cm.youtube_url);
+  const qc = MODULE_QUICK_CHECKS[mod.id];
+
+  let tabContent = '';
+  if (activeModTab === 'konsep') {
+    const activeNode = mod.topology[activeTopoIdx] || mod.topology[0];
+    tabContent = `
+      <div class="lms-subsec">
+        <h4>Diagram Topologi Interaktif <span style="font-weight:400;color:var(--fg-50);font-size:11px">(Klik blok perangkat untuk detail)</span></h4>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+          ${mod.topology.map((n, i) => `
+            <button type="button" class="btn btn-sm ${i === activeTopoIdx ? 'btn-primary' : 'btn-ghost'}" data-topo="${i}" style="text-align:left;height:auto;padding:8px 12px">
+              <div style="font-weight:700;font-size:12.5px">${n.label}</div>
+              <div style="font-family:var(--mono);font-size:10.5px;opacity:.8">${n.sub}</div>
+            </button>
+            ${i < mod.topology.length - 1 ? '<span style="color:#38bdf8;font-family:var(--mono)">━━▶</span>' : ''}
+          `).join('')}
+        </div>
+        <div style="padding:10px 13px;border-radius:10px;background:rgba(14,165,233,0.09);border:1px solid rgba(56,189,248,0.28);font-size:12.5px;color:#e2e8f0">
+          <b style="color:#38bdf8">${activeNode.label} (${activeNode.sub}):</b> ${mod.points[activeTopoIdx] || mod.points[0]}
+        </div>
+      </div>
+      <div class="lms-subsec">
+        <h4>Checklist SOP Troubleshooting TKJ</h4>
+        <div style="display:flex;flex-direction:column;gap:7px">
+          ${mod.points.map((p, idx) => `
+            <label style="display:flex;gap:10px;align-items:flex-start;padding:9px 11px;border-radius:9px;background:rgba(255,255,255,0.03);border:1px solid var(--line);cursor:pointer;font-size:13px;line-height:1.5">
+              <input type="checkbox" ${isDone ? 'checked' : ''} style="margin-top:3px;accent-color:#38bdf8">
+              <span>${p}</span>
+            </label>
+          `).join('')}
+        </div>
+      </div>
+      <div class="lms-subsec">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <h4 style="margin:0">Perintah CLI &amp; Parameter Verifikasi</h4>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-cli" style="padding:3px 9px;font-size:11px">Salin CLI</button>
+        </div>
+        <div class="lms-code">${mod.cli}</div>
+      </div>
+    `;
+  } else if (activeModTab === 'media') {
+    tabContent = `
+      <div class="lms-subsec">
+        <h4>Video Praktikum YouTube</h4>
+        ${ytEmbed
+          ? `<div style="position:relative;padding-bottom:56.25%;height:0;overflow:hidden;border-radius:12px;border:1px solid rgba(56,189,248,0.3);background:#000">
+               <iframe src="${ytEmbed}" title="Video Praktikum TKJ" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%"></iframe>
+             </div>`
+          : `<div style="padding:18px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px dashed var(--line-2);color:var(--fg-50);font-size:13px">Belum ada video YouTube yang ditautkan untuk bab ini. Guru dapat menambahkan link YouTube kapan saja melalui Panel Guru → Tab <b>Materi &amp; Video</b>.</div>`
+        }
+      </div>
+      <div class="lms-subsec">
+        <h4>Modul PDF / Bahan Ajar Guru</h4>
+        ${cm.pdf_url
+          ? `<a href="${cm.pdf_url}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">📄 Buka / Unduh Modul PDF →</a>`
+          : `<div style="font-size:13px;color:var(--fg-50)">Belum ada tautan Modul PDF / Google Drive untuk bab ini.</div>`
+        }
+      </div>
+      ${cm.extra_notes ? `<div class="lms-subsec"><h4>Catatan Khusus Guru SMK PGRI 6 Surabaya</h4><div style="padding:12px 14px;border-radius:10px;background:rgba(250,204,21,0.08);border-left:3px solid #facc15;font-size:13px;line-height:1.6;white-space:pre-wrap">${cm.extra_notes}</div></div>` : ''}
+    `;
+  } else {
+    tabContent = qc ? `
+      <div class="lms-subsec">
+        <h4>Cek Pemahaman Cepat · ${mod.code}</h4>
+        <p style="font-size:14.5px;font-weight:600;color:#f8fafc;margin-bottom:12px">${qc.q}</p>
+        <div style="display:flex;flex-direction:column;gap:8px" id="qc-opts">
+          ${qc.opts.map((o, i) => `<button type="button" class="lms-quiz-opt" data-qc="${i}"><span class="lms-opt-key">${['A', 'B', 'C'][i]}</span><span>${o}</span></button>`).join('')}
+        </div>
+        <div id="qc-feedback" style="margin-top:12px;font-size:13px;line-height:1.5"></div>
+      </div>
+    ` : `<div class="lms-subsec" style="color:var(--fg-60)">Klik <b>Tandai Bab Ini Selesai</b> di bawah setelah mempelajari video &amp; modul.</div>`;
+  }
+
   readerEl.innerHTML = `
     <div class="lms-reader-kicker">${mod.code} · ${mod.location}</div>
-    <h3 class="lms-reader-h">${mod.title}</h3>
-    <p class="lms-reader-lead">${mod.lead}</p>
-    <div class="lms-subsec">
-      <h4>Diagram Topologi &amp; Alur Sinyal</h4>
-      <div class="lms-topo">${renderTopologySvg(mod.topology)}</div>
+    <h3 class="lms-reader-h">${titleText}</h3>
+    <p class="lms-reader-lead">${leadText}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)">
+      <button type="button" class="btn btn-sm ${activeModTab === 'konsep' ? 'btn-primary' : 'btn-ghost'}" data-mtab="konsep">Konsep &amp; Topologi</button>
+      <button type="button" class="btn btn-sm ${activeModTab === 'media' ? 'btn-primary' : 'btn-ghost'}" data-mtab="media">▶ Video &amp; Modul PDF${ytEmbed || cm.pdf_url ? ' ●' : ''}</button>
+      <button type="button" class="btn btn-sm ${activeModTab === 'cek' ? 'btn-primary' : 'btn-ghost'}" data-mtab="cek">Cek Pemahaman</button>
     </div>
-    <div class="lms-subsec">
-      <h4>Poin Inti Troubleshooting TKJ</h4>
-      <ul class="lms-list">${mod.points.map((p) => `<li>${p}</li>`).join('')}</ul>
-    </div>
-    <div class="lms-subsec">
-      <h4>Perintah CLI &amp; Parameter Verifikasi</h4>
-      <div class="lms-code">${mod.cli}</div>
-    </div>
-    <div class="lms-subsec lms-row-between">
-      <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-mod-done">${isDone ? 'Selesai (Batalkan)' : 'Tandai Bab Ini Selesai'}</button>
+    ${tabContent}
+    <div class="lms-subsec lms-row-between" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-mod-done">${isDone ? '✓ Bab Selesai (Batalkan)' : 'Tandai Bab Ini Selesai'}</button>
       <a href="./game.html" class="btn btn-primary btn-sm">Praktik di ${mod.location} →</a>
     </div>
   `;
+
+  readerEl.querySelectorAll('[data-mtab]').forEach((b) => b.addEventListener('click', () => { activeModTab = b.dataset.mtab; renderCurriculum(); }));
+  readerEl.querySelectorAll('[data-topo]').forEach((b) => b.addEventListener('click', () => { activeTopoIdx = Number(b.dataset.topo); renderCurriculum(); }));
+  readerEl.querySelector('#btn-copy-cli')?.addEventListener('click', () => {
+    navigator.clipboard?.writeText(mod.cli).catch(() => {});
+    showToast('Perintah CLI disalin ke clipboard ✓');
+  });
+  readerEl.querySelectorAll('[data-qc]').forEach((b) => b.addEventListener('click', () => {
+    const pick = Number(b.dataset.qc);
+    const fb = readerEl.querySelector('#qc-feedback');
+    if (pick === qc.ans) {
+      b.style.borderColor = '#45d483'; b.style.background = 'rgba(69,212,131,0.16)';
+      fb.innerHTML = `<span style="color:#45d483;font-weight:700">Benar ✓</span> — ${qc.exp}`;
+      if (!lmsState.completedModules.includes(mod.id)) {
+        lmsState.completedModules.push(mod.id);
+        saveLmsState();
+        renderAll();
+      }
+    } else {
+      b.style.borderColor = '#ef4444'; b.style.background = 'rgba(239,68,68,0.14)';
+      fb.innerHTML = `<span style="color:#f87171;font-weight:700">Belum tepat</span> — coba cek lagi tab Konsep &amp; Topologi!`;
+    }
+  }));
 
   document.getElementById('btn-toggle-mod-done').addEventListener('click', () => {
     const idx = lmsState.completedModules.indexOf(mod.id);

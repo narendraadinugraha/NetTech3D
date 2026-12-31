@@ -112,6 +112,34 @@
     <h1 style="font-family:var(--display);font-size:26px;font-weight:700;margin-bottom:8px">Khusus Akun Guru</h1>
     <p style="font-size:13.5px;color:var(--fg-60);margin-bottom:18px">Silakan login menggunakan akun guru di halaman login utama untuk membuka rekap nilai &amp; kelola soal TKJ.</p>
     <a href="./auth.html" class="btn btn-primary">Buka Halaman Login</a>
+    <!-- TAB 4: CMS MATERI, VIDEO YOUTUBE & MODUL PDF -->
+    <div id="tab-materi" class="guru-glass" style="display:none">
+      <div class="guru-toolbar" style="margin-bottom:14px">
+        <div>
+          <h2 style="font-family:var(--display);font-size:20px;font-weight:700">Kelola Materi, Video YouTube &amp; Modul PDF</h2>
+          <p style="font-size:12.5px;color:var(--fg-60)">Tempel link YouTube praktikum atau modul PDF / Google Drive — langsung tampil interaktif di LMS siswa.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-new-mat">+ Tambah Bab Baru</button>
+      </div>
+      <div style="font-family:var(--mono);font-size:11.5px;color:var(--ok);margin-bottom:10px" id="mat-cms-status"></div>
+      <div class="cms-grid">
+        <div class="cms-list" id="mat-list"></div>
+        <form class="cms-form" id="mat-form">
+          <div style="display:grid;grid-template-columns:130px 1fr;gap:10px">
+            <div><label>ID BAB</label><input class="guru-input" style="width:100%;min-width:0" id="mf-id" placeholder="m1" required></div>
+            <div><label>JUDUL MATERI</label><input class="guru-input" style="width:100%;min-width:0" id="mf-title" required></div>
+          </div>
+          <div><label>RINGKASAN SINGKAT</label><textarea class="guru-textarea" id="mf-summary" placeholder="Deskripsi singkat materi..."></textarea></div>
+          <div><label>LINK VIDEO YOUTUBE (Otomatis Embed di LMS)</label><input class="guru-input" style="width:100%;min-width:0" id="mf-yt" placeholder="https://www.youtube.com/watch?v=..."></div>
+          <div><label>LINK MODUL PDF / GOOGLE DRIVE</label><input class="guru-input" style="width:100%;min-width:0" id="mf-pdf" placeholder="https://drive.google.com/file/d/..."></div>
+          <div><label>CATATAN KHUSUS GURU</label><textarea class="guru-textarea" id="mf-notes" placeholder="Catatan praktikum tambahan untuk siswa SMK PGRI 6 Surabaya..."></textarea></div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button type="submit" class="btn btn-primary btn-sm">Simpan Materi &amp; Video</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="color:#fca5a5" id="mf-delete">Hapus Custom</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </section>
 
   <section id="guru-dash-view" style="display:none;flex-direction:column;gap:16px">
@@ -129,6 +157,7 @@
         <button type="button" class="guru-tab active" data-tab="rekap">Rekap Nilai &amp; N-Gain</button>
         <button type="button" class="guru-tab" data-tab="tower">Soal Tower &amp; BTS</button>
         <button type="button" class="guru-tab" data-tab="exam">Soal Pre &amp; Post-Test</button>
+        <button type="button" class="guru-tab" data-tab="materi">Materi &amp; Video</button>
       </div>
     </div>
 
@@ -264,6 +293,34 @@
         </form>
       </div>
     </div>
+    <!-- TAB 4: CMS MATERI, VIDEO YOUTUBE & MODUL PDF -->
+    <div id="tab-materi" class="guru-glass" style="display:none">
+      <div class="guru-toolbar" style="margin-bottom:14px">
+        <div>
+          <h2 style="font-family:var(--display);font-size:20px;font-weight:700">Kelola Materi, Video YouTube &amp; Modul PDF</h2>
+          <p style="font-size:12.5px;color:var(--fg-60)">Tempel link YouTube praktikum atau modul PDF / Google Drive — langsung tampil interaktif di LMS siswa.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-new-mat">+ Tambah Bab Baru</button>
+      </div>
+      <div style="font-family:var(--mono);font-size:11.5px;color:var(--ok);margin-bottom:10px" id="mat-cms-status"></div>
+      <div class="cms-grid">
+        <div class="cms-list" id="mat-list"></div>
+        <form class="cms-form" id="mat-form">
+          <div style="display:grid;grid-template-columns:130px 1fr;gap:10px">
+            <div><label>ID BAB</label><input class="guru-input" style="width:100%;min-width:0" id="mf-id" placeholder="m1" required></div>
+            <div><label>JUDUL MATERI</label><input class="guru-input" style="width:100%;min-width:0" id="mf-title" required></div>
+          </div>
+          <div><label>RINGKASAN SINGKAT</label><textarea class="guru-textarea" id="mf-summary" placeholder="Deskripsi singkat materi..."></textarea></div>
+          <div><label>LINK VIDEO YOUTUBE (Otomatis Embed di LMS)</label><input class="guru-input" style="width:100%;min-width:0" id="mf-yt" placeholder="https://www.youtube.com/watch?v=..."></div>
+          <div><label>LINK MODUL PDF / GOOGLE DRIVE</label><input class="guru-input" style="width:100%;min-width:0" id="mf-pdf" placeholder="https://drive.google.com/file/d/..."></div>
+          <div><label>CATATAN KHUSUS GURU</label><textarea class="guru-textarea" id="mf-notes" placeholder="Catatan praktikum tambahan untuk siswa SMK PGRI 6 Surabaya..."></textarea></div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button type="submit" class="btn btn-primary btn-sm">Simpan Materi &amp; Video</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="color:#fca5a5" id="mf-delete">Hapus Custom</button>
+          </div>
+        </form>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -273,6 +330,7 @@
     fetchAllStudents, resetStudentProgressInCloud,
     fetchTowerQuestions, upsertTowerQuestion,
     fetchExamQuestions, upsertExamQuestion, deleteExamQuestion,
+    fetchCourseMaterials, upsertCourseMaterial, deleteCourseMaterial,
   } from './supabase-sync.js';
   import { getAuthSession, clearAuthSession, isTeacherSession } from './auth.js';
   import { DEFAULT_NODE_QUESTIONS } from './hud/node-quiz.js';
@@ -536,6 +594,94 @@
     loadExamCms();
   });
 
+  // --- TAB 4: COURSE MATERIALS & YOUTUBE VIDEO CMS ---
+  const DEFAULT_MODULES = [
+    { module_id: 'm1', title: 'BAB 01 · Crimping UTP T568B & LAN Tester' },
+    { module_id: 'm2', title: 'BAB 02 · Access Point, PoE & Antena Wi-Fi' },
+    { module_id: 'm3', title: 'BAB 03 · Rak Server 42U, Patch Panel & STP' },
+    { module_id: 'm4', title: 'BAB 04 · Modul SFP+, Kabel Fiber LC & DNS' },
+    { module_id: 'm5', title: 'BAB 05 · Fusion Splicer & Segmentasi VLAN' },
+    { module_id: 'm6', title: 'BAB 06 · Line Card Core Router & BGP Failover' },
+    { module_id: 'm7', title: 'BAB 07 · Pointing Antena Microwave BTS Gunung' },
+  ];
+  let matMap = {};
+  let activeMatId = 'm1';
+
+  async function loadMatCms() {
+    matMap = {};
+    for (const d of DEFAULT_MODULES) matMap[d.module_id] = { ...d, summary: '', youtube_url: '', pdf_url: '', extra_notes: '' };
+    const rows = await fetchCourseMaterials();
+    for (const r of rows) if (r.module_id) matMap[r.module_id] = r;
+    renderMatList();
+    selectMat(activeMatId);
+  }
+
+  function renderMatList() {
+    const el = document.getElementById('mat-list');
+    el.innerHTML = Object.values(matMap).map((m) => {
+      const tags = [m.youtube_url ? '▶ YT' : '', m.pdf_url ? 'PDF' : ''].filter(Boolean).join(' · ');
+      return `<button type="button" class="cms-item ${m.module_id === activeMatId ? 'active' : ''}" data-mid="${m.module_id}">
+        <div style="font-family:var(--mono);font-size:10.5px;color:#38bdf8">${m.module_id.toUpperCase()} ${tags ? `· <span style="color:#45d483">${tags}</span>` : ''}</div>
+        <div style="font-size:12.5px;margin-top:3px;color:var(--fg-80)">${m.title}</div>
+      </button>`;
+    }).join('');
+    el.querySelectorAll('[data-mid]').forEach((b) => b.addEventListener('click', () => selectMat(b.dataset.mid)));
+  }
+
+  function selectMat(id) {
+    activeMatId = id;
+    const m = matMap[id];
+    if (!m) return;
+    document.getElementById('mf-id').value = m.module_id;
+    document.getElementById('mf-title').value = m.title || '';
+    document.getElementById('mf-summary').value = m.summary || '';
+    document.getElementById('mf-yt').value = m.youtube_url || '';
+    document.getElementById('mf-pdf').value = m.pdf_url || '';
+    document.getElementById('mf-notes').value = m.extra_notes || '';
+    renderMatList();
+  }
+
+  document.getElementById('btn-new-mat').addEventListener('click', () => {
+    const nextNum = Object.keys(matMap).length + 1;
+    activeMatId = `m${nextNum}`;
+    document.getElementById('mf-id').value = activeMatId;
+    document.getElementById('mf-title').value = `BAB 0${nextNum} · Materi Baru TKJ`;
+    document.getElementById('mf-summary').value = '';
+    document.getElementById('mf-yt').value = '';
+    document.getElementById('mf-pdf').value = '';
+    document.getElementById('mf-notes').value = '';
+  });
+
+  document.getElementById('mat-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const row = {
+      module_id: document.getElementById('mf-id').value.trim(),
+      title: document.getElementById('mf-title').value.trim(),
+      summary: document.getElementById('mf-summary').value.trim(),
+      youtube_url: document.getElementById('mf-yt').value.trim(),
+      pdf_url: document.getElementById('mf-pdf').value.trim(),
+      extra_notes: document.getElementById('mf-notes').value.trim(),
+    };
+    const res = await upsertCourseMaterial(row);
+    const st = document.getElementById('mat-cms-status');
+    if (res.ok) {
+      matMap[row.module_id] = row;
+      activeMatId = row.module_id;
+      renderMatList();
+      st.textContent = `Materi ${row.module_id.toUpperCase()} tersimpan & langsung aktif di LMS siswa ✓`;
+    } else {
+      st.textContent = 'Gagal menyimpan (pastikan SQL schema terbaru sudah dijalankan di Supabase!).';
+    }
+  });
+
+  document.getElementById('mf-delete').addEventListener('click', async () => {
+    const id = document.getElementById('mf-id').value.trim();
+    if (!id || !confirm(`Hapus pengaturan/materi custom ${id}?`)) return;
+    await deleteCourseMaterial(id);
+    document.getElementById('mat-cms-status').textContent = `Data custom ${id} dihapus ✓`;
+    loadMatCms();
+  });
+
   // Tab switching
   document.querySelectorAll('.guru-tab').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -544,6 +690,7 @@
       document.getElementById('tab-rekap').style.display = t === 'rekap' ? 'flex' : 'none';
       document.getElementById('tab-tower').style.display = t === 'tower' ? 'block' : 'none';
       document.getElementById('tab-exam').style.display = t === 'exam' ? 'block' : 'none';
+      document.getElementById('tab-materi').style.display = t === 'materi' ? 'block' : 'none';
     });
   });
 
@@ -582,6 +729,7 @@
     loadData();
     loadTowerCms();
     loadExamCms();
+    loadMatCms();
   } else {
     pinView.style.display = 'block';
     dashView.style.display = 'none';

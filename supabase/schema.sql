@@ -44,14 +44,27 @@ create table if not exists public.exam_questions (
   updated_at timestamptz default now()
 );
 
+-- Bank Materi, Video YouTube & Modul PDF (dikelola guru di guru.html)
+create table if not exists public.course_materials (
+  module_id text primary key,
+  title text not null,
+  summary text default '',
+  youtube_url text default '',
+  pdf_url text default '',
+  extra_notes text default '',
+  updated_at timestamptz default now()
+);
+
 -- Enable Row Level Security (RLS) & Grant access for publishable/anon key
 alter table public.students enable row level security;
 alter table public.tower_questions enable row level security;
 alter table public.exam_questions enable row level security;
+alter table public.course_materials enable row level security;
 
 grant select, insert, update on public.students to anon;
 grant select, insert, update, delete on public.tower_questions to anon;
 grant select, insert, update, delete on public.exam_questions to anon;
+grant select, insert, update, delete on public.course_materials to anon;
 
 -- Policies: students
 drop policy if exists "Allow public read students" on public.students;
@@ -68,6 +81,10 @@ create policy "Allow public all tower_questions" on public.tower_questions for a
 -- Policies: exam_questions
 drop policy if exists "Allow public all exam_questions" on public.exam_questions;
 create policy "Allow public all exam_questions" on public.exam_questions for all using (true) with check (true);
+
+-- Policies: course_materials
+drop policy if exists "Allow public all course_materials" on public.course_materials;
+create policy "Allow public all course_materials" on public.course_materials for all using (true) with check (true);
 
 -- Auto-update timestamp updated_at
 create or replace function public.handle_updated_at()
