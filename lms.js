@@ -409,15 +409,36 @@ function finishQuiz() {
 document.getElementById('btn-start-pre')?.addEventListener('click', () => startQuiz('pre'));
 document.getElementById('btn-start-post')?.addEventListener('click', () => startQuiz('post'));
 
-document.getElementById('profile-form')?.addEventListener('submit', (ev) => {
+document.getElementById('profile-form')?.addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  lmsState.profile.name = document.getElementById('inp-name').value.trim() || 'Teknisi TKJ';
-  lmsState.profile.className = document.getElementById('inp-class').value.trim() || 'XII TKJ';
-  lmsState.profile.nis = document.getElementById('inp-nis').value.trim() || '000000';
-  lmsState.profile.school = document.getElementById('inp-school').value.trim() || 'SMK TKJ';
-  saveLmsState();
-  showToast('Profil teknisi berhasil disimpan.');
+  const nameVal = document.getElementById('inp-name').value.trim() || 'Teknisi TKJ';
+  const classVal = document.getElementById('inp-class').value.trim() || 'XII TKJ 1';
+  const nisVal = document.getElementById('inp-nis').value.trim() || '000000';
+  const schoolVal = document.getElementById('inp-school').value.trim() || 'SMK Teknologi Jaringan';
+
+  lmsState.profile.name = nameVal;
+  lmsState.profile.className = classVal;
+  lmsState.profile.nis = nisVal;
+  lmsState.profile.school = schoolVal;
+
+  try { localStorage.setItem(LMS_KEY, JSON.stringify(lmsState)); } catch {}
   renderAll();
+
+  const g = loadGameSave();
+  const res = await syncStudentToCloud({
+    nis: nisVal,
+    nama: nameVal,
+    kelas: classVal,
+    sekolah: schoolVal,
+    pre_test_score: lmsState.preTest ? lmsState.preTest.score : null,
+    post_test_score: lmsState.postTest ? lmsState.postTest.score : null,
+    completed_modules: lmsState.completedModules,
+    game_score: g.score,
+    repaired_count: g.repairedCount,
+    rank: g.rank,
+    upgrades: g.upgrades,
+  });
+  showToast(res?.ok ? 'Identitas berhasil disimpan & tersinkron ke Cloud ✓' : 'Identitas berhasil disimpan di perangkat ✓');
 });
 
 document.getElementById('btn-reset-lms')?.addEventListener('click', () => {
@@ -564,7 +585,11 @@ function renderAll() {
 
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   setVal('inp-name', p.name);
-  setVal('inp-class', p.className);
+  const clsEl = document.getElementById('inp-class');
+  if (clsEl) {
+    const validOpts = ['X TKJ 1', 'X TKJ 2', 'XI TKJ 1', 'XI TKJ 2', 'XII TKJ 1', 'XII TKJ 2'];
+    clsEl.value = validOpts.includes(p.className) ? p.className : 'XII TKJ 1';
+  }
   setVal('inp-nis', p.nis);
   setVal('inp-school', p.school);
 
