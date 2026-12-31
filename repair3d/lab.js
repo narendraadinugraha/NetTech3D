@@ -4,6 +4,22 @@ import { CASE_DATA, T568B_ORDER } from '../sim.js';
 import { isConfigLabOpen } from '../config-lab.js';
 import { openNetTraceOS, isNetTraceOSOpen } from './nettrace-os.js';
 import { buildWorkbenchEnvironment, makePanelTexture, makeLcdTexture, createWorkbenchParticles } from './workbench-fx.js';
+import {
+  buildDetailedRJ45,
+  buildDetailedStripper,
+  buildDetailedCrimper,
+  buildDetailedLanTester,
+  buildDetailedAccessPointChassis,
+  buildDetailedAntenna,
+  buildDetailedPoeInjector,
+  addRackHardwareDetails,
+  buildDetailedSfpModule,
+  buildDetailedCoiledLcFiber,
+  addFusionSplicerDetails,
+  buildDetailedLineCard,
+  buildDetailedBtsDish,
+  buildBtsLatticeMast,
+} from './hardware-models.js';
 
 export function createRepair3DLab({ sim, fx, player, isAnyModalOpen }) {
 // ============================================================================
@@ -420,63 +436,32 @@ function openFull3DCrimpRepair(building) {
   r3dGroup.add(r3dJacketCutMesh);
   r3dClickables.push(r3dJacketCutMesh);
 
-  // 3D Yellow Wire Stripper Tool (Left-Front)
-  r3dStripperGrp = new THREE.Group();
+  // 3D Yellow Wire Stripper Tool (Left-Front) — Detailed Ergonomic Geometry
+  r3dStripperGrp = buildDetailedStripper();
   r3dStripperGrp.position.set(-2.9, 0.22, 1.4);
-  const stBody = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 0.65), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }));
-  const stRing = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.08, 8, 14), new THREE.MeshStandardMaterial({ color: 0xeab308 }));
-  stRing.rotation.x = Math.PI / 2; stRing.position.x = -0.75;
-  r3dStripperGrp.add(stBody, stRing);
   r3dStripperGrp.userData = { onClick: triggerStep1Strip };
   r3dGroup.add(r3dStripperGrp);
   r3dClickables.push(r3dStripperGrp);
 
-  // 3D Transparent RJ45 Connector with 8 Golden Pins (Top)
-  r3dRj45Grp = new THREE.Group();
+  // 3D Transparent RJ45 Connector with Locking Latch, 8 Internal Dividers & Gold Pins (Top)
+  r3dRj45Grp = buildDetailedRJ45();
   r3dRj45Grp.position.set(0, 0.28, -2.55);
-  const rjBody = new THREE.Mesh(
-    new THREE.BoxGeometry(2.95, 0.52, 1.15),
-    new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.48, roughness: 0.12 })
-  );
-  r3dRj45Grp.add(rjBody);
-  for (let p = 0; p < 8; p++) {
-    const pin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.55), matGold);
-    pin.position.set(-1.26 + p * 0.36, 0.22, -0.22);
-    r3dRj45Grp.add(pin);
-  }
   r3dRj45Grp.userData = { onClick: triggerStep3Rj45 };
   r3dGroup.add(r3dRj45Grp);
   r3dClickables.push(r3dRj45Grp);
 
-  // 3D Red Crimping Pliers (Right)
-  r3dCrimpGrp = new THREE.Group();
+  // 3D Red Forged-Steel Crimping Pliers with Pivot Bolt & Two-Tone Grips (Right)
+  r3dCrimpGrp = buildDetailedCrimper();
   r3dCrimpGrp.position.set(3.4, 0.28, -0.4);
-  const h1 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.26, 2.4), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 }));
-  h1.position.set(-0.26, 0, 1.0); h1.rotation.y = 0.14;
-  const h2 = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.26, 2.4), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45 }));
-  h2.position.set(0.26, 0, 1.0); h2.rotation.y = -0.14;
-  const head = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.34, 1.15), matMetal);
-  head.position.set(0, 0, -0.55);
-  r3dCrimpGrp.add(h1, h2, head);
   r3dCrimpGrp.userData = { onClick: triggerStep4Crimp };
   r3dGroup.add(r3dCrimpGrp);
   r3dClickables.push(r3dCrimpGrp);
 
-  // 3D Handheld LAN Cable Tester with 8 Glowing 3D LEDs (Left-Back)
-  const testerGrp = new THREE.Group();
+  // 3D Dual-Unit Master + Remote Handheld LAN Cable Tester with LCD & 8 Domed LEDs (Left-Back)
+  const testerBuilt = buildDetailedLanTester();
+  const testerGrp = testerBuilt.group;
   testerGrp.position.set(-3.4, 0.32, -1.2);
-  const tBody = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.55, 2.65), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }));
-  const tTrim = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.12, 2.72), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
-  tTrim.position.y = 0.22;
-  testerGrp.add(tBody, tTrim);
-  r3dTesterLeds = [];
-  for (let i = 0; i < 8; i++) {
-    const lm = new THREE.MeshBasicMaterial({ color: 0x334155 });
-    const led = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), lm);
-    led.position.set(i < 4 ? -0.35 : 0.35, 0.32, -0.75 + (i % 4) * 0.48);
-    testerGrp.add(led);
-    r3dTesterLeds.push(lm);
-  }
+  r3dTesterLeds = testerBuilt.leds;
   testerGrp.userData = { onClick: triggerStep5Test };
   r3dGroup.add(testerGrp);
   r3dClickables.push(testerGrp);
@@ -774,16 +759,11 @@ function openFull3DApPoeRepair(building) {
   const matAnt = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.38, metalness: 0.3 });
   const matCable = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35 });
 
-  // Enterprise Wi-Fi 6 Access Point Body (Center)
-  const apGrp = new THREE.Group();
+  // Enterprise Wi-Fi 6 Access Point Body (Aerodynamic Lathe Dome + Frosted Diffuser Ring + Mounting Bracket)
+  const apBuilt = buildDetailedAccessPointChassis();
+  const apGrp = apBuilt.group;
+  const ledRingMat = apBuilt.ledRingMat;
   apGrp.position.set(0.2, 0.36, -0.1);
-  const apChassis = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.48, 0.46, 28), matWhiteAp);
-  apChassis.castShadow = true; apChassis.receiveShadow = true;
-  const ledRingMat = new THREE.MeshStandardMaterial({ color: 0xff3b30, emissive: 0xff2b2b, emissiveIntensity: 1.4 });
-  const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 28), ledRingMat);
-  ledRing.rotation.x = Math.PI / 2;
-  ledRing.position.y = 0.24;
-  apGrp.add(apChassis, ledRing);
 
   // Recessed Red Physical Reset Button on AP Front Bezel
   const resetBtnMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.5 });
@@ -802,19 +782,13 @@ function openFull3DApPoeRepair(building) {
   apGrp.add(resetBtn);
   r3dClickables.push(resetBtn);
 
-  // Dual Articulated Wi-Fi Antennas (start bent sideways at +/-1.15 rad!)
+  // Dual Articulated Wi-Fi Antennas with Knurled Brass SMA Connectors (start bent sideways at +/-1.18 rad!)
   const antPivots = [];
   const antFixed = [false, false];
   for (let a = 0; a < 2; a++) {
-    const piv = new THREE.Group();
+    const piv = buildDetailedAntenna();
     piv.position.set(a === 0 ? -0.95 : 0.95, 0.18, -1.05);
     piv.rotation.z = a === 0 ? 1.18 : -1.18;
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.09, 1.85, 10), matAnt);
-    rod.position.y = 0.92;
-    rod.castShadow = true;
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-    tip.position.y = 1.86;
-    piv.add(rod, tip);
     piv.userData = {
       onClick: () => {
         if (r3dStep !== 3 || antFixed[a]) return;
@@ -843,13 +817,12 @@ function openFull3DApPoeRepair(building) {
     smokePuffs.push(sp);
   }
 
-  // Black PoE Injector Box (Left) + Clickable Blue PoE Ethernet Cable
-  const poeBox = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.52, 2.2), matDarkBox);
+  // Detailed Ribbed PoE+ Injector Box (Left) with DATA IN / POE OUT Ports + AC Inlet
+  const poeBox = buildDetailedPoeInjector();
   poeBox.position.set(-2.95, 0.28, 0.35);
-  poeBox.castShadow = true;
   const poeLedMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
   const poeLed = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), poeLedMat);
-  poeLed.position.set(-2.95, 0.56, 0.9);
+  poeLed.position.set(-2.95, 0.58, 0.9);
   r3dGroup.add(poeBox, poeLed);
 
   const poeCurve = new THREE.CatmullRomCurve3([
@@ -1023,6 +996,7 @@ function openFull3DRackPatchRepair(building) {
   );
   coreSwitch.position.set(0, 1.05, 0.18);
   rackGrp.add(coreSwitch);
+  addRackHardwareDetails(rackGrp);
 
   const switchLedMats = [];
   let patchPort8Mesh = null;
@@ -1252,13 +1226,9 @@ function openFull3DSfpFiberRepair(building) {
   r3dGroup.add(dustPlug);
   r3dClickables.push(dustPlug);
 
-  // Step 2: Silver 10G SFP+ Transceiver Module sitting on ESD Desk
-  const sfpModGrp = new THREE.Group();
+  // Step 2: Detailed Die-Cast 10G SFP+ Transceiver Module with Heatsink Fins, Dual LC Ports & Bail Latch
+  const sfpModGrp = buildDetailedSfpModule();
   sfpModGrp.position.set(-0.55, 0.24, 2.25);
-  const sfpBody = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.26, 1.05), matSteel);
-  const sfpBail = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.08, 0.18), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
-  sfpBail.position.set(0, -0.05, 0.54);
-  sfpModGrp.add(sfpBody, sfpBail);
   sfpModGrp.userData = {
     onClick: () => {
       if (r3dStep !== 2 || !r3dSfpState) return;
@@ -1271,10 +1241,9 @@ function openFull3DSfpFiberRepair(building) {
   r3dGroup.add(sfpModGrp);
   r3dClickables.push(sfpModGrp);
 
-  // Step 3: Coiled Yellow LC Duplex Fiber Patch Cable (Left) -> Smooth curved plugged cable
-  const coiledFiber = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.075, 8, 22), matYellowFiber);
-  coiledFiber.rotation.x = Math.PI / 2;
-  coiledFiber.position.set(-2.95, 0.12, 1.55);
+  // Step 3: Coiled Yellow LC Duplex Fiber Patch Cable with Strain-Relief Boots & White Ceramic Ferrules
+  const coiledFiber = buildDetailedCoiledLcFiber();
+  coiledFiber.position.set(-2.95, 0.14, 1.55);
   coiledFiber.userData = {
     onClick: () => {
       if (r3dStep !== 3 || !r3dSfpState) return;
@@ -1392,13 +1361,14 @@ function openFull3DFusionSplicerRepair(building) {
   const matAccent = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 });
   const matFiberCore = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.8 });
 
-  // Main Fusion Splicer Machine Chassis
+  // Main Fusion Splicer Machine Chassis + Rugged Bumpers, Hinged Wind Hood, Dual X-Y Microscopes & Flip-Up LCD
   const body = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.95, 2.6), matSplicer);
   body.position.set(0, 0.48, -0.1);
   body.castShadow = true;
   const trim = new THREE.Mesh(new THREE.BoxGeometry(3.88, 0.14, 2.68), matAccent);
   trim.position.set(0, 0.96, -0.1);
   r3dGroup.add(body, trim);
+  addFusionSplicerDetails(r3dGroup);
 
   // V-Groove Fusion Chamber (Center) + Twin Tungsten Electrodes
   const chamber = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.22, 0.9), new THREE.MeshStandardMaterial({ color: 0x020617 }));
@@ -1565,8 +1535,8 @@ function openFull3DLineCardRepair(building) {
   r3dGroup.add(pwrSwitch);
   r3dClickables.push(pwrSwitch);
 
-  // Step 2: Faulty Smoking 100G Line Card inside Bay
-  const badCard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.48, 1.25), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, emissive: 0xef4444, emissiveIntensity: 0.45 }));
+  // Step 2: Faulty Smoking 100G Line Card with Finned Heatsink, Ejectors & Gold Backplane
+  const badCard = buildDetailedLineCard(true);
   badCard.position.set(0.05, 1.15, -0.08);
   badCard.userData = {
     onClick: () => {
@@ -1587,8 +1557,8 @@ function openFull3DLineCardRepair(building) {
   r3dGroup.add(badCard);
   r3dClickables.push(badCard);
 
-  // Step 3: Fresh Spare 100G Line Card on ESD Desk
-  const newCard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.46, 1.25), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, emissive: 0x0ea5e9, emissiveIntensity: 0.25, metalness: 0.7, roughness: 0.25 }));
+  // Step 3: Fresh Spare 100G Line Card with Copper Heatsink Fins & Ejectors on ESD Desk
+  const newCard = buildDetailedLineCard(false);
   newCard.position.set(0.05, 0.26, 2.25);
   newCard.userData = {
     onClick: () => {
@@ -1663,25 +1633,21 @@ function openFull3DBtsPointing(station) {
   const matSteel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.78 });
   const matDish = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.26, metalness: 0.15 });
 
-  // Vertical BTS Steel Tower Mast
-  const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 3.6, 10), matSteel);
-  mast.position.set(-0.8, 1.8, 0);
+  // Triangular Steel Lattice BTS Tower Mast
+  const mast = buildBtsLatticeMast();
+  mast.position.set(-0.85, 0, 0);
   r3dGroup.add(mast);
 
-  // Articulated Parabolic Microwave Drum Antenna Pivot
+  // Articulated Concave Parabolic Microwave Dish (LatheGeometry + Tripod Feedhorn + Bracket)
   const dishPivot = new THREE.Group();
   dishPivot.position.set(-0.2, 2.05, 0);
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.42, 22), matDish);
-  drum.rotation.z = Math.PI / 2;
-  const feed = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.38, 12), matSteel);
-  feed.rotation.z = Math.PI / 2;
-  feed.position.x = 0.32;
+  const dishModel = buildDetailedBtsDish();
   // Alignment Laser Beam shooting toward Target
   const laserMat = new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.78 });
   const laser = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 5.2, 8), laserMat);
   laser.rotation.z = Math.PI / 2;
   laser.position.x = 2.85;
-  dishPivot.add(drum, feed, laser);
+  dishPivot.add(dishModel, laser);
   r3dGroup.add(dishPivot);
 
   // Target Manhattan Skyline Receiver Ring on the Right
