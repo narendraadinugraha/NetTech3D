@@ -310,7 +310,7 @@
         <div class="auth-field"><label for="reg-name">Nama Lengkap</label><input id="reg-name" type="text" placeholder="Contoh: Budi Santoso" required></div>
         <div class="auth-row-2">
           <div class="auth-field"><label for="reg-class">Kelas / Jurusan</label><select id="reg-class" style="border:1px solid rgba(255,255,255,0.14);background:rgba(7,10,18,0.62);color:var(--fg);font-family:var(--font);font-size:14px" required><option value="X TKJ 1">10 TKJ 1</option><option value="X TKJ 2">10 TKJ 2</option><option value="XI TKJ 1">11 TKJ 1</option><option value="XI TKJ 2">11 TKJ 2</option><option value="XII TKJ 1" selected>12 TKJ 1</option><option value="XII TKJ 2">12 TKJ 2</option></select></div>
-          <div class="auth-field"><label for="reg-nis">NIS / ID</label><input id="reg-nis" type="text" placeholder="20260123" required></div>
+          <div class="auth-field"><label for="reg-nis">Nomor Absen</label><input id="reg-nis" type="number" min="1" max="50" placeholder="Contoh: 12" required></div>
         </div>
         <div class="auth-field"><label for="reg-email">Email Aktif</label><input id="reg-email" type="email" placeholder="nama@sekolah.sch.id" required></div>
         <div class="auth-field"><label for="reg-pass">Password (min. 6 karakter)</label><input id="reg-pass" type="password" minlength="6" placeholder="Minimal 6 karakter" required></div>
@@ -356,9 +356,9 @@
         <div class="auth-field"><label for="ob-name">Nama Lengkap</label><input id="ob-name" type="text" placeholder="Contoh: Budi Santoso" required></div>
         <div class="auth-row-2">
           <div class="auth-field"><label for="ob-class">Kelas / Jurusan</label><select id="ob-class" style="border:1px solid rgba(255,255,255,0.14);background:rgba(7,10,18,0.62);color:var(--fg);font-family:var(--font);font-size:14px" required><option value="X TKJ 1">10 TKJ 1</option><option value="X TKJ 2">10 TKJ 2</option><option value="XI TKJ 1">11 TKJ 1</option><option value="XI TKJ 2">11 TKJ 2</option><option value="XII TKJ 1" selected>12 TKJ 1</option><option value="XII TKJ 2">12 TKJ 2</option></select></div>
-          <div class="auth-field"><label for="ob-nis">NIS / ID Siswa</label><input id="ob-nis" type="text" placeholder="20260123" required></div>
+          <div class="auth-field"><label for="ob-nis">Nomor Absen</label><input id="ob-nis" type="number" min="1" max="50" placeholder="Contoh: 12" required></div>
         </div>
-        <div class="auth-field"><label for="ob-school">Sekolah / Instansi</label><input id="ob-school" type="text" placeholder="SMK Teknologi Jaringan" required></div>
+        <div class="auth-field"><label for="ob-school">Sekolah</label><input id="ob-school" type="text" value="SMK PGRI 6 Surabaya" readonly style="opacity:0.82;cursor:not-allowed"></div>
         <button type="submit" class="btn btn-primary auth-submit">Simpan &amp; Masuk Dashboard LMS</button>
       </form>
       <div class="auth-msg" id="ob-msg"></div>

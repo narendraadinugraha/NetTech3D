@@ -43,7 +43,7 @@ export function saveAuthSession(session) {
       name: isSameUser && lms.profile?.name ? lms.profile.name : displayName,
       className: meta.kelas || (isSameUser ? lms.profile?.className : '') || 'XII TKJ 1',
       nis: meta.nis || (isSameUser ? lms.profile?.nis : '') || (session.user?.id || '').slice(0, 8),
-      school: meta.sekolah || (isSameUser ? lms.profile?.school : '') || 'SMK Teknologi Jaringan',
+      school: 'SMK PGRI 6 Surabaya',
       email: session.user?.email || '',
     };
     localStorage.setItem(LMS_KEY, JSON.stringify(lms));

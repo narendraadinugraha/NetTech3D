@@ -254,7 +254,7 @@
     const score = Math.round((correct / questions.length) * 100);
     const rec = { score, correct, total: questions.length, date: new Date().toLocaleDateString('id-ID') };
 
-    let lms = { profile: { name: 'Teknisi TKJ', className: 'XII TKJ 1', nis: '20260101', school: 'SMK Teknologi Jaringan' }, completedModules: [] };
+    let lms = { profile: { name: 'Teknisi TKJ', className: 'XII TKJ 1', nis: '01', school: 'SMK PGRI 6 Surabaya' }, completedModules: [] };
     try { const raw = localStorage.getItem(LMS_KEY); if (raw) lms = { ...lms, ...JSON.parse(raw) }; } catch {}
     if (mode === 'pre') lms.preTest = rec; else lms.postTest = rec;
     try { localStorage.setItem(LMS_KEY, JSON.stringify(lms)); } catch {}

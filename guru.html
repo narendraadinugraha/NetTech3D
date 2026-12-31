@@ -117,7 +117,7 @@
   <section id="guru-dash-view" style="display:none;flex-direction:column;gap:16px">
     <div class="print-header">
       <h2>LAPORAN HASIL PRAKTIKUM &amp; EVALUASI KOMPETENSI TKJ</h2>
-      <p>NetTraceHero 3D Troubleshooting Lab · Dicetak pada <span id="print-date"></span></p>
+      <p>SMK PGRI 6 Surabaya · NetTraceHero 3D Lab · Dicetak pada <span id="print-date"></span></p>
     </div>
 
     <div class="guru-glass no-print" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
@@ -144,7 +144,7 @@
       <div class="guru-glass">
         <div class="guru-toolbar">
           <div class="guru-filters">
-            <input type="search" id="guru-search" class="guru-input" placeholder="Cari nama, NIS, atau sekolah...">
+            <input type="search" id="guru-search" class="guru-input" placeholder="Cari nama atau nomor absen...">
             <select id="guru-class-filter" class="guru-select"><option value="">Semua Kelas</option></select>
             <select id="guru-kkm-filter" class="guru-select">
               <option value="">Semua Status KKM</option>
@@ -164,7 +164,7 @@
           <table class="guru-table">
             <thead>
               <tr>
-                <th>#</th><th>NIS</th><th>Nama Siswa</th><th>Kelas</th>
+                <th>#</th><th>Absen</th><th>Nama Siswa</th><th>Kelas</th>
                 <th>Pre</th><th>Post</th><th>N-Gain</th><th>Status KKM</th>
                 <th>Gedung 3D</th><th>Skor 3D</th><th>Pangkat</th><th class="no-print">Aksi</th>
               </tr>
@@ -554,7 +554,7 @@
   });
   document.getElementById('btn-export-all').addEventListener('click', () => {
     const rows = getFiltered();
-    const header = ['NIS', 'Nama', 'Kelas', 'Sekolah', 'PreTest', 'PostTest', 'NGainPct', 'StatusKKM', 'GedungSelesai', 'Skor3D', 'Pangkat'];
+    const header = ['NoAbsen', 'Nama', 'Kelas', 'Sekolah', 'PreTest', 'PostTest', 'NGainPct', 'StatusKKM', 'GedungSelesai', 'Skor3D', 'Pangkat'];
     const lines = [header.join(',')];
     for (const r of rows) {
       const ng = calcNGain(r.pre_test_score, r.post_test_score);

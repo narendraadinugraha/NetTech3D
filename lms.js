@@ -172,7 +172,7 @@ const QUESTION_BANK = [
 
 function defaultLmsState() {
   return {
-    profile: { name: 'Teknisi TKJ', className: 'XII TKJ 1', nis: '20260101', school: 'SMK Teknologi Jaringan' },
+    profile: { name: 'Teknisi TKJ', className: 'XII TKJ 1', nis: '01', school: 'SMK PGRI 6 Surabaya' },
     completedModules: [],
     preTest: null,
     postTest: null,
@@ -413,8 +413,8 @@ document.getElementById('profile-form')?.addEventListener('submit', async (ev) =
   ev.preventDefault();
   const nameVal = document.getElementById('inp-name').value.trim() || 'Teknisi TKJ';
   const classVal = document.getElementById('inp-class').value.trim() || 'XII TKJ 1';
-  const nisVal = document.getElementById('inp-nis').value.trim() || '000000';
-  const schoolVal = document.getElementById('inp-school').value.trim() || 'SMK Teknologi Jaringan';
+  const nisVal = document.getElementById('inp-nis').value.trim() || '01';
+  const schoolVal = 'SMK PGRI 6 Surabaya';
 
   lmsState.profile.name = nameVal;
   lmsState.profile.className = classVal;
@@ -591,7 +591,7 @@ function renderAll() {
     clsEl.value = validOpts.includes(p.className) ? p.className : 'XII TKJ 1';
   }
   setVal('inp-nis', p.nis);
-  setVal('inp-school', p.school);
+  setVal('inp-school', 'SMK PGRI 6 Surabaya');
 
   const achs = [
     ['Diagnostik Awal', 'Menyelesaikan Pre-Test TKJ', Boolean(lmsState.preTest)],

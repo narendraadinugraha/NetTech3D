@@ -16,13 +16,13 @@ function getActiveStudentIdentity() {
       nis,
       nama: p.nama || auth?.user?.user_metadata?.full_name || auth?.user?.email?.split('@')[0] || 'Teknisi TKJ',
       kelas: p.kelas || 'XII TKJ',
-      sekolah: p.sekolah || 'SMK Teknologi Jaringan',
+      sekolah: 'SMK PGRI 6 Surabaya',
       pre_test_score: lms.preTestScore ?? null,
       post_test_score: lms.postTestScore ?? null,
       completed_modules: Array.isArray(lms.completedModules) ? lms.completedModules : [],
     };
   } catch {
-    return { nis: '', nama: 'Teknisi TKJ', kelas: 'XII TKJ', sekolah: 'SMK Teknologi Jaringan', pre_test_score: null, post_test_score: null, completed_modules: [] };
+    return { nis: '', nama: 'Teknisi TKJ', kelas: 'XII TKJ 1', sekolah: 'SMK PGRI 6 Surabaya', pre_test_score: null, post_test_score: null, completed_modules: [] };
   }
 }
 
