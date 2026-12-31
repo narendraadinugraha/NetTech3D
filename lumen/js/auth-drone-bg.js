@@ -1,19 +1,19 @@
-// lumen/js/auth-drone-bg.js — Cinematic 3D NYC Drone Flyover Background for NetTraceHero Login
+// lumen/js/auth-drone-bg.js — Live 3D NYC Drone Flyover Mini-Viewport for Login Showcase Box
 import * as THREE from 'three';
 
-const canvas = document.getElementById('gl');
+const canvas = document.getElementById('auth-drone-canvas');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let active = true;
-
-window.LUMEN = {
-  setActive(v) { active = Boolean(v); },
-  intro() {},
-};
 
 if (canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  const getBoxSize = () => ({
+    w: Math.max(300, canvas.clientWidth || 520),
+    h: Math.max(180, canvas.clientHeight || 250),
+  });
+  const initSz = getBoxSize();
+  renderer.setSize(initSz.w, initSz.h, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
 
@@ -21,7 +21,7 @@ if (canvas) {
   scene.background = new THREE.Color(0x070d19);
   scene.fog = new THREE.FogExp2(0x091324, 0.0068);
 
-  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 420);
+  const camera = new THREE.PerspectiveCamera(48, initSz.w / initSz.h, 0.5, 420);
 
   // Twilight NYC Atmospheric Lighting
   scene.add(new THREE.HemisphereLight(0x7dd3fc, 0x1e293b, 0.85));
@@ -182,11 +182,14 @@ if (canvas) {
     cars.push({ mesh: cMesh, axisZ, dir, lane, pos: (rng(i + 500) - 0.5) * 140, spd: 12 + (i % 5) * 2.4 });
   }
 
-  window.addEventListener('resize', () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
+  const onResize = () => {
+    const sz = getBoxSize();
+    camera.aspect = sz.w / sz.h;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+    renderer.setSize(sz.w, sz.h, false);
+  };
+  window.addEventListener('resize', onResize);
+  requestAnimationFrame(onResize);
 
   document.addEventListener('visibilitychange', () => { active = !document.hidden; });
 
@@ -218,5 +221,4 @@ if (canvas) {
     renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);
-  window.dispatchEvent(new Event('lumen:ready'));
 }
