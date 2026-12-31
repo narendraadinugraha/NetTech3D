@@ -253,6 +253,41 @@
     font-weight: 700;
     color: var(--accent-2);
   }
+  .auth-gallery-tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .auth-gbtn {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(8, 12, 22, 0.62);
+    backdrop-filter: blur(10px);
+    color: var(--fg-60);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .auth-gbtn:hover { border-color: rgba(56, 189, 248, 0.45); color: #fff; }
+  .auth-gbtn.active {
+    background: rgba(14, 165, 233, 0.26);
+    border-color: #38bdf8;
+    color: #e0f2fe;
+  }
+  .auth-shot img { transition: opacity 0.25s ease; }
+  .auth-card-head { margin-bottom: 14px; }
+  .auth-card-head h2 {
+    font-family: var(--display);
+    font-size: 21px;
+    font-weight: 700;
+    color: #f8fafc;
+    margin: 0 0 3px;
+  }
+  .auth-card-head p { font-size: 12.5px; color: var(--fg-50); margin: 0; }
   @media (max-width: 900px) {
     .auth-shell { grid-template-columns: 1fr; padding-top: 88px; }
     .auth-visual { display: none; }
@@ -278,23 +313,32 @@
     NetTraceHero
   </a>
   <div class="nav-cta">
-    <span class="link" style="font-family:var(--mono);font-size:11.5px;color:var(--accent-2)">TKJ FIELD LAB</span>
+    <span class="link" style="font-family:var(--mono);font-size:11px;color:var(--accent-2)">SMK PGRI 6 SURABAYA · TKJ 3D</span>
   </div>
 </header>
 
 <main class="auth-shell">
   <section class="auth-visual">
-    <span class="auth-kicker"><i></i>AKUN TEKNISI TKJ · SUPABASE CLOUD</span>
-    <h1>Simpan progres &amp; nilai <span>secara otomatis.</span></h1>
-    <p>Masuk dengan akun Google terverifikasi atau Email agar skor Pre-Test, Post-Test, materi selesai, dan pencapaian Simulator Kota New York 3D selalu tersinkron ke rapor guru.</p>
+    <span class="auth-kicker"><i></i>SIMULATOR TEKNISI JARINGAN 3D · SMK PGRI 6 SURABAYA</span>
+    <h1>Selamatkan Jaringan <span>Kota New York.</span></h1>
+    <p>Kendarai mobil servis keliling Manhattan, bongkar rak server 42U, sambung fiber optik 3D, dan selesaikan gangguan jaringan nyata langsung dari browser.</p>
     <div class="auth-shot">
-      <img src="lumen/img/shot-nyc.jpg" alt="Simulator Teknisi Jaringan 3D New York City">
-      <span class="auth-shot-cap">OPEN-WORLD NYC · 6 GEDUNG + 2 BTS GUNUNG</span>
+      <img id="auth-shot-img" src="lumen/img/shot-nyc.jpg" alt="Simulator Teknisi Jaringan 3D New York City">
+      <span class="auth-shot-cap" id="auth-shot-cap">OPEN-WORLD NYC · MOBIL SERVIS &amp; 6 GEDUNG MISI</span>
+    </div>
+    <div class="auth-gallery-tabs" id="auth-gallery-tabs">
+      <button type="button" class="auth-gbtn active" data-src="lumen/img/shot-nyc.jpg" data-cap="OPEN-WORLD NYC · MOBIL SERVIS &amp; 6 GEDUNG MISI">01 · Open-World NYC</button>
+      <button type="button" class="auth-gbtn" data-src="lumen/img/shot-bts.jpg" data-cap="PALISADES &amp; BEAR MOUNTAIN · POINTING MICROWAVE 3D">02 · BTS Gunung 3D</button>
+      <button type="button" class="auth-gbtn" data-src="lumen/img/shot-noc.jpg" data-cap="CRIMPING, FIBER OPTIK &amp; KONSOL NETTRACE OS">03 · Lab &amp; NetTrace OS</button>
     </div>
   </section>
 
   <section class="auth-panel" id="auth-panel">
     <div id="auth-form-view">
+      <div class="auth-card-head">
+        <h2>Masuk ke Markas Teknisi</h2>
+        <p>Pilih akun Google atau email untuk memulai misi praktik 3D.</p>
+      </div>
       <div class="auth-tabs">
         <button type="button" class="auth-tab active" id="tab-login">Masuk</button>
         <button type="button" class="auth-tab" id="tab-register">Daftar Akun</button>
@@ -371,7 +415,7 @@
   <span id="auth-transition-text">Memverifikasi akun...</span>
 </div>
 
-<script type="module" src="lumen/js/nyc-bg.js"></script>
+<script type="module" src="lumen/js/auth-drone-bg.js"></script>
 <script type="module">
   import { getAuthSession, clearAuthSession, consumeOAuthCallback, signInWithGoogle, signInWithEmail, signUpWithEmail, isTeacherSession } from './auth.js';
   import { syncStudentToCloud } from './supabase-sync.js';
@@ -540,6 +584,26 @@
     renderSession(null);
     showMsg('Anda telah keluar dari akun.', true);
   });
+
+  // Interactive 3-Slide Game Preview Gallery
+  const shotImg = document.getElementById('auth-shot-img');
+  const shotCap = document.getElementById('auth-shot-cap');
+  const gBtns = [...document.querySelectorAll('.auth-gbtn')];
+  let gIdx = 0;
+  function showSlide(i) {
+    if (!gBtns.length || !shotImg) return;
+    gIdx = i % gBtns.length;
+    const b = gBtns[gIdx];
+    gBtns.forEach((x, idx) => x.classList.toggle('active', idx === gIdx));
+    shotImg.style.opacity = '0.25';
+    setTimeout(() => {
+      shotImg.src = b.dataset.src;
+      if (shotCap) shotCap.textContent = b.dataset.cap;
+      shotImg.style.opacity = '1';
+    }, 120);
+  }
+  gBtns.forEach((b, i) => b.addEventListener('click', () => showSlide(i)));
+  if (gBtns.length > 1) setInterval(() => showSlide(gIdx + 1), 5200);
 
   (async () => {
     const startIntro = () => window.LUMEN && window.LUMEN.intro && window.LUMEN.intro();
