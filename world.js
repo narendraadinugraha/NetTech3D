@@ -6024,8 +6024,28 @@ export function createWorld(scene) {
     return tex;
   }
 
+  // Permanent reusable interior PointLights (intensity = 0 outdoors) -> ZERO WebGL shader recompilation on enter/exit!
+  const interiorMainLight = new THREE.PointLight(0xffffff, 0, 24, 1.35);
+  const interiorBackLight = new THREE.PointLight(0x38bdf8, 0, 20, 1.45);
+  scene.add(interiorMainLight, interiorBackLight);
+
   function clearGroup(grp) {
-    while (grp.children.length > 0) grp.remove(grp.children[0]);
+    while (grp.children.length > 0) {
+      const ch = grp.children[0];
+      grp.remove(ch);
+      ch.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          for (const m of mats) {
+            if (!m) continue;
+            if (m.map) m.map.dispose();
+            if (m.emissiveMap) m.emissiveMap.dispose();
+            m.dispose();
+          }
+        }
+      });
+    }
   }
 
   // Procedural Exposed Brick Wall Texture for SoHo Cafe
@@ -6115,12 +6135,14 @@ export function createWorld(scene) {
     // Primary Interior Lighting (balanced to prevent HDR bloom washout in light rooms like Clinic)
     const mainIntensity = rt === 'clinic' ? 11.5 : rt === 'cafe' ? 18 : 22;
     const backIntensity = rt === 'clinic' ? 8.5 : 14;
-    const mainLight = new THREE.PointLight(cfg.light, mainIntensity, roomW + 10, 1.35);
-    mainLight.position.set(0, roomH - 0.7, halfD * 0.2);
-    interiorGroup.add(mainLight);
-    const backLight = new THREE.PointLight(rt === 'trading' || rt === 'broadcast' ? 0x38bdf8 : cfg.light, backIntensity, roomW + 6, 1.45);
-    backLight.position.set(0, roomH - 0.8, -halfD * 0.45);
-    interiorGroup.add(backLight);
+    interiorMainLight.color.setHex(cfg.light);
+    interiorMainLight.intensity = mainIntensity;
+    interiorMainLight.distance = roomW + 10;
+    interiorMainLight.position.set(0, roomH - 0.7, halfD * 0.2);
+    interiorBackLight.color.setHex(rt === 'trading' || rt === 'broadcast' ? 0x38bdf8 : cfg.light);
+    interiorBackLight.intensity = backIntensity;
+    interiorBackLight.distance = roomW + 6;
+    interiorBackLight.position.set(0, roomH - 0.8, -halfD * 0.45);
 
     // Helpers
     function addRoomSign(x, y, z, text, accent = '#38bdf8', rotY = 0) {
@@ -6731,7 +6753,27 @@ export function createWorld(scene) {
   function exitBuilding() {
     const prev = activeInterior;
     activeInterior = null;
+    interiorMainLight.intensity = 0;
+    interiorBackLight.intensity = 0;
     interiorGroup.visible = false;
+    clearGroup(interiorGroup);
+    interiorColliders = [];
+
+    // Clear jammed NPC traffic within 32m of building exit so player exits to a smooth, jam-free road!
+    if (prev && prev.building && prev.building.exitPos) {
+      const ex = prev.building.exitPos.x;
+      const ez = prev.building.exitPos.z;
+      for (let i = 0; i < traffic.length; i++) {
+        const c = traffic[i];
+        if (!c.mesh.visible) continue;
+        if (Math.hypot(c.position.x - ex, c.position.z - ez) < 34) {
+          c.mesh.visible = false;
+          c.stuckTime = 0;
+          c.crossStuckTime = 0;
+        }
+      }
+    }
+
     worldGroup.visible = true;
     return prev;
   }
@@ -7293,7 +7335,7 @@ export function createWorld(scene) {
     for (let i = 0; i < traffic.length; i++) {
       if (traffic[i].mesh.visible) visibleTrafficCount++;
     }
-    const MAX_VISIBLE_TRAFFIC = 36; // Keeps roads around player lively while cutting ~450 GPU draw calls!
+    const MAX_VISIBLE_TRAFFIC = 22; // Crisp lively streets with ~170 fewer GPU draw calls & zero exit-jam spikes!
 
     // Pre-pass: Deadlock Priority Breaker — pick at most ONE vehicle stuck > 5.5s in cross-traffic to clear the box!
     let deadlockWinnerIdx = -1;
@@ -7317,7 +7359,7 @@ export function createWorld(scene) {
 
       // If currently despawned (hidden), quietly try to respawn off-screen near player (up to active cap)
       if (!c.mesh.visible) {
-        if (visibleTrafficCount < MAX_VISIBLE_TRAFFIC && respawnsThisFrame < 3 && tryRespawnVehicleOffscreen(c, i, refPos, vanPos, camera)) {
+        if (visibleTrafficCount < MAX_VISIBLE_TRAFFIC && respawnsThisFrame < 1 && tryRespawnVehicleOffscreen(c, i, refPos, vanPos, camera)) {
           respawnsThisFrame++;
           visibleTrafficCount++;
         }
@@ -7330,7 +7372,7 @@ export function createWorld(scene) {
       if (distPlayer > 195 && !isVisibleToCamera(c.position.x, c.position.y, c.position.z, refPos, camera, 12.0)) {
         c.mesh.visible = false;
         visibleTrafficCount--;
-        if (visibleTrafficCount < MAX_VISIBLE_TRAFFIC && respawnsThisFrame < 3 && tryRespawnVehicleOffscreen(c, i, refPos, vanPos, camera)) {
+        if (visibleTrafficCount < MAX_VISIBLE_TRAFFIC && respawnsThisFrame < 1 && tryRespawnVehicleOffscreen(c, i, refPos, vanPos, camera)) {
           respawnsThisFrame++;
           visibleTrafficCount++;
         }
@@ -7457,7 +7499,7 @@ export function createWorld(scene) {
           if (!isVisibleToCamera(c.position.x, c.position.y, c.position.z, refPos, camera, 18.0)) {
             c.mesh.visible = false;
             visibleTrafficCount--;
-            if (visibleTrafficCount < MAX_VISIBLE_TRAFFIC && respawnsThisFrame < 3 && tryRespawnVehicleOffscreen(c, i, refPos, vanPos, camera)) {
+            if (visibleTrafficCount < MAX_VISIBLE_TRAFFIC && respawnsThisFrame < 1 && tryRespawnVehicleOffscreen(c, i, refPos, vanPos, camera)) {
               respawnsThisFrame++;
               visibleTrafficCount++;
             }
@@ -7490,7 +7532,7 @@ export function createWorld(scene) {
           if (!isVisibleToCamera(c.position.x, c.position.y, c.position.z, refPos, camera, 18.0)) {
             c.mesh.visible = false;
             visibleTrafficCount--;
-            if (visibleTrafficCount < MAX_VISIBLE_TRAFFIC && respawnsThisFrame < 3 && tryRespawnVehicleOffscreen(c, i, refPos, vanPos, camera)) {
+            if (visibleTrafficCount < MAX_VISIBLE_TRAFFIC && respawnsThisFrame < 1 && tryRespawnVehicleOffscreen(c, i, refPos, vanPos, camera)) {
               respawnsThisFrame++;
               visibleTrafficCount++;
             }
