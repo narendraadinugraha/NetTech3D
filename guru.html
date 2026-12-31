@@ -327,12 +327,12 @@
 <script type="module" src="lumen/js/nyc-bg.js"></script>
 <script type="module">
   import {
-    fetchAllStudents, resetStudentProgressInCloud,
+    fetchAllStudents, resetStudentProgressInCloud, deleteStudentInCloud,
     fetchTowerQuestions, upsertTowerQuestion,
     fetchExamQuestions, upsertExamQuestion, deleteExamQuestion,
     fetchCourseMaterials, upsertCourseMaterial, deleteCourseMaterial,
   } from './supabase-sync.js';
-  import { getAuthSession, clearAuthSession, isTeacherSession } from './auth.js';
+  import { getAuthSession, clearAuthSession, isTeacherSession, TEACHER_EMAILS } from './auth.js';
   import { DEFAULT_NODE_QUESTIONS } from './hud/node-quiz.js';
 
   const KKM = 75;
@@ -424,7 +424,10 @@
           <td style="font-family:var(--mono)">${fixedLen}/6</td>
           <td style="font-family:var(--mono);color:var(--accent-2);font-weight:600">${r.game_score || 0}</td>
           <td>${r.rank || 'Intern Tech'}</td>
-          <td class="no-print"><button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:11px;color:#fca5a5" data-reset="${r.nis}">Reset</button></td>
+          <td class="no-print" style="white-space:nowrap">
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:11px;color:#facc15" data-reset="${r.nis}">Reset</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 8px;font-size:11px;color:#fca5a5" data-del="${r.nis}" data-name="${(r.nama || '').replace(/"/g, '&quot;')}">Hapus</button>
+          </td>
         </tr>
       `;
     }).join('');
@@ -432,17 +435,35 @@
     tbody.querySelectorAll('[data-reset]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const nis = btn.dataset.reset;
-        if (!confirm(`Reset seluruh progres game & nilai ujian untuk NIS ${nis}?`)) return;
+        if (!confirm(`Reset seluruh progres game & nilai ujian untuk Absen ${nis}?`)) return;
         const res = await resetStudentProgressInCloud(nis);
-        if (res.ok) { statusEl.textContent = `Progres NIS ${nis} berhasil direset ✓`; loadData(); }
-        else statusEl.textContent = `Gagal mereset NIS ${nis}.`;
+        if (res.ok) { statusEl.textContent = `Progres Absen ${nis} berhasil direset ✓`; loadData(); }
+        else statusEl.textContent = `Gagal mereset Absen ${nis}.`;
+      });
+    });
+
+    tbody.querySelectorAll('[data-del]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const nis = btn.dataset.del;
+        const nama = btn.dataset.name || nis;
+        if (!confirm(`Hapus permanen data siswa "${nama}" (Absen ${nis}) dari database?`)) return;
+        const res = await deleteStudentInCloud(nis);
+        if (res.ok) { statusEl.textContent = `Data siswa "${nama}" berhasil dihapus ✓`; loadData(); }
+        else statusEl.textContent = `Gagal menghapus "${nama}" (pastikan SQL policy DELETE sudah dijalankan di Supabase!).`;
       });
     });
   }
 
   async function loadData() {
     statusEl.textContent = 'Mengambil data terbaru dari Supabase...';
-    allRows = await fetchAllStudents();
+    const rawRows = await fetchAllStudents();
+    const adminList = TEACHER_EMAILS.map((e) => e.toLowerCase());
+    const adminPrefixes = adminList.map((e) => e.split('@')[0]);
+    allRows = rawRows.filter((r) => {
+      const n = String(r.nis || '').toLowerCase();
+      const nm = String(r.nama || '').toLowerCase();
+      return !adminList.includes(n) && !adminList.includes(nm) && !adminPrefixes.some((p) => n === p || nm.includes('narendra adi'));
+    });
     const classes = [...new Set(allRows.map((r) => r.kelas).filter(Boolean))].sort();
     const prev = classFilterEl.value;
     classFilterEl.innerHTML = '<option value="">Semua Kelas</option>' + classes.map((c) => `<option value="${c}">${c}</option>`).join('');

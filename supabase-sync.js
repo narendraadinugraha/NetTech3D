@@ -30,11 +30,23 @@ export function getActiveStudentNis() {
   return getActiveStudentIdentity().nis;
 }
 
+const ADMIN_EMAILS = ['guru@nettracehero.id', 'narendraadicr7@gmail.com'];
+
+function isCurrentUserAdmin() {
+  try {
+    const auth = JSON.parse(localStorage.getItem('nettech_auth_session_v1') || 'null');
+    const em = String(auth?.user?.email || '').toLowerCase();
+    const role = String(auth?.user?.user_metadata?.role || '').toLowerCase();
+    return role === 'guru' || role === 'teacher' || ADMIN_EMAILS.includes(em);
+  } catch { return false; }
+}
+
 /**
  * Upsert student LMS + 3D Game progress (including full game_state JSON) to Supabase REST API.
  */
 export async function syncStudentToCloud(payload) {
   if (!isSupabaseConfigured()) return { ok: false, reason: 'anon_key_missing' };
+  if (isCurrentUserAdmin()) return { ok: true, skipped: 'admin_account' };
   const base = getActiveStudentIdentity();
   const nis = String(payload?.nis || base.nis || '').trim();
   if (!nis) return { ok: false, reason: 'nis_missing' };
@@ -106,6 +118,19 @@ export async function resetStudentProgressInCloud(nis) {
         upgrades: {},
         game_state: {},
       }),
+    });
+    return { ok: res.ok, status: res.status };
+  } catch (err) {
+    return { ok: false, reason: String(err) };
+  }
+}
+
+export async function deleteStudentInCloud(nis) {
+  if (!isSupabaseConfigured() || !nis) return { ok: false };
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/students?nis=eq.${encodeURIComponent(nis)}`, {
+      method: 'DELETE',
+      headers: { apikey: SUPABASE_ANON_KEY },
     });
     return { ok: res.ok, status: res.status };
   } catch (err) {

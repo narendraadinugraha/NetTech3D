@@ -61,7 +61,7 @@ alter table public.tower_questions enable row level security;
 alter table public.exam_questions enable row level security;
 alter table public.course_materials enable row level security;
 
-grant select, insert, update on public.students to anon;
+grant select, insert, update, delete on public.students to anon;
 grant select, insert, update, delete on public.tower_questions to anon;
 grant select, insert, update, delete on public.exam_questions to anon;
 grant select, insert, update, delete on public.course_materials to anon;
@@ -73,6 +73,8 @@ drop policy if exists "Allow public insert students" on public.students;
 create policy "Allow public insert students" on public.students for insert with check (true);
 drop policy if exists "Allow public update students" on public.students;
 create policy "Allow public update students" on public.students for update using (true);
+drop policy if exists "Allow public delete students" on public.students;
+create policy "Allow public delete students" on public.students for delete using (true);
 
 -- Policies: tower_questions
 drop policy if exists "Allow public all tower_questions" on public.tower_questions;
