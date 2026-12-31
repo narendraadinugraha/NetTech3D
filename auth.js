@@ -27,16 +27,23 @@ export function getAuthSession() {
 export function saveAuthSession(session) {
   try {
     localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
-    // Also auto-fill LMS profile name/email so dashboard & certificate update right away
+    const newEmail = String(session.user?.email || '').toLowerCase();
     const rawLms = localStorage.getItem(LMS_KEY);
-    const lms = rawLms ? JSON.parse(rawLms) : { profile: {} };
+    const prevLms = rawLms ? JSON.parse(rawLms) : null;
+    const prevEmail = String(prevLms?.profile?.email || '').toLowerCase();
+    // If switching to a DIFFERENT account, wipe previous account's local LMS state cleanly!
+    const isSameUser = prevLms && prevEmail && prevEmail === newEmail;
+    const lms = isSameUser ? prevLms : { profile: {}, completedModules: [] };
+    if (!isSameUser) {
+      localStorage.removeItem('nettech_nyc_save_v1');
+    }
     const meta = session.user?.user_metadata || {};
     const displayName = meta.full_name || meta.name || session.user?.email?.split('@')[0] || 'Teknisi TKJ';
     lms.profile = {
-      name: displayName,
-      className: meta.kelas || lms.profile?.className || 'XII TKJ 1',
-      nis: meta.nis || lms.profile?.nis || (session.user?.id || '').slice(0, 8),
-      school: meta.sekolah || lms.profile?.school || 'SMK Teknologi Jaringan',
+      name: isSameUser && lms.profile?.name ? lms.profile.name : displayName,
+      className: meta.kelas || (isSameUser ? lms.profile?.className : '') || 'XII TKJ 1',
+      nis: meta.nis || (isSameUser ? lms.profile?.nis : '') || (session.user?.id || '').slice(0, 8),
+      school: meta.sekolah || (isSameUser ? lms.profile?.school : '') || 'SMK Teknologi Jaringan',
       email: session.user?.email || '',
     };
     localStorage.setItem(LMS_KEY, JSON.stringify(lms));
@@ -44,7 +51,11 @@ export function saveAuthSession(session) {
 }
 
 export function clearAuthSession() {
-  try { localStorage.removeItem(AUTH_SESSION_KEY); } catch {}
+  try {
+    localStorage.removeItem(AUTH_SESSION_KEY);
+    localStorage.removeItem(LMS_KEY);
+    localStorage.removeItem('nettech_nyc_save_v1');
+  } catch {}
 }
 
 /**
@@ -90,7 +101,7 @@ export async function consumeOAuthCallback() {
  */
 export function signInWithGoogle() {
   const redirectTo = encodeURIComponent(window.location.origin + '/auth.html');
-  window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+  window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=${redirectTo}`;
 }
 
 export async function signInWithEmail(email, password) {
