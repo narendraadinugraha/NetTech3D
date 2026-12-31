@@ -5,7 +5,7 @@ export const AUTH_SESSION_KEY = 'nettech_auth_session_v1';
 const LMS_KEY = 'nettech_lms_state_v1';
 
 // Daftar akun Guru (bisa ditambah email guru lain di sini, atau set user_metadata.role = 'guru' di Supabase)
-export const TEACHER_EMAILS = ['guru@nettracehero.id'];
+export const TEACHER_EMAILS = ['guru@nettracehero.id', 'narendraadicr7@gmail.com'];
 
 export function isTeacherSession(session) {
   if (!session || !session.user) return false;
