@@ -78,6 +78,34 @@ let r3dShakeAmp = 0;
 const r3dRaycaster = new THREE.Raycaster();
 const r3dMouse = new THREE.Vector2();
 
+function disposeObject3D(root) {
+  if (!root) return;
+  root.traverse((obj) => {
+    if (obj.geometry) obj.geometry.dispose();
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m) continue;
+        if (m.map) m.map.dispose();
+        if (m.emissiveMap) m.emissiveMap.dispose();
+        if (m.roughnessMap) m.roughnessMap.dispose();
+        if (m.normalMap) m.normalMap.dispose();
+        m.dispose();
+      }
+    }
+  });
+}
+
+function clearR3dGroup() {
+  setHoverHighlight(null);
+  if (!r3dGroup) return;
+  while (r3dGroup.children.length > 0) {
+    const ch = r3dGroup.children[0];
+    r3dGroup.remove(ch);
+    disposeObject3D(ch);
+  }
+}
+
 function triggerShake(amp = 0.08, dur = 0.16) {
   r3dShakeAmp = Math.max(r3dShakeAmp, amp);
   r3dShakeTimer = Math.max(r3dShakeTimer, dur);
@@ -336,7 +364,7 @@ function setR3dStepUI(step, msg) {
 }
 
 function rebuildR3dWires() {
-  r3dWireMeshes.forEach((m) => r3dGroup.remove(m));
+  r3dWireMeshes.forEach((m) => { r3dGroup.remove(m); disposeObject3D(m); });
   r3dWireMeshes = [];
   r3dClickables = r3dClickables.filter((o) => o.userData.kind !== 'r3dwire');
 
@@ -415,7 +443,7 @@ function openFull3DCrimpRepair(building) {
   r3dHintEl.style.display = 'none';
   r3dClickables = [];
 
-  while (r3dGroup.children.length > 0) r3dGroup.remove(r3dGroup.children[0]);
+  clearR3dGroup();
 
   const matBlueJacket = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45 });
   const matMetal = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.85 });
@@ -622,7 +650,7 @@ function handoffToConfigLab(building, hardwareWrongs) {
     if (r3dHintEl) r3dHintEl.style.display = 'none';
     if (r3dPromptEl) r3dPromptEl.textContent = 'Membuka Laptop Teknisi NetTrace OS...';
 
-    while (r3dGroup.children.length) r3dGroup.remove(r3dGroup.children[0]);
+    clearR3dGroup();
     r3dClickables = [];
 
     // 3D Rugged Laptop Opening Animation + Smooth Camera Zoom-In Into Screen!
@@ -706,6 +734,9 @@ function handoffToConfigLab(building, hardwareWrongs) {
 function closeFull3DRepair() {
   r3dActive = false;
   r3dBuilding = null;
+  r3dConsoleState = null;
+  clearR3dGroup();
+  r3dClickables = [];
   if (r3dOverlay) r3dOverlay.classList.remove('open');
   if (!isAnyModalOpen() && !isConfigLabOpen() && !isNetTraceOSOpen()) sim.setModalOpen(false);
 }
@@ -750,7 +781,7 @@ function openFull3DApPoeRepair(building) {
   r3dCamDist = 6.8;
   r3dHintEl.style.display = 'none';
   r3dClickables = [];
-  while (r3dGroup.children.length > 0) r3dGroup.remove(r3dGroup.children[0]);
+  clearR3dGroup();
 
   setR3dStepPills(['1. Cabut PoE Panas', '2. Hard Reset AP', '3. Tegakkan Antena', '4. Colok PoE & Uji']);
 
@@ -963,7 +994,7 @@ function openFull3DRackPatchRepair(building) {
   r3dCamDist = 6.4;
   r3dHintEl.style.display = 'none';
   r3dClickables = [];
-  while (r3dGroup.children.length > 0) r3dGroup.remove(r3dGroup.children[0]);
+  clearR3dGroup();
 
   setR3dStepPills(['1. Cabut Kabel Loop', '2. Klik Patch Port #8', '3. Colok Switch #8', '4. Uji Link 1 Gbps']);
 
@@ -1190,7 +1221,7 @@ function openFull3DSfpFiberRepair(building) {
   r3dCamDist = 6.0;
   r3dHintEl.style.display = 'none';
   r3dClickables = [];
-  while (r3dGroup.children.length > 0) r3dGroup.remove(r3dGroup.children[0]);
+  clearR3dGroup();
 
   setR3dStepPills(['1. Buka Tutup SFP', '2. Pasang Modul SFP+', '3. Colok Fiber Kuning', '4. Uji Laptop Teknisi']);
 
@@ -1353,7 +1384,7 @@ function openFull3DFusionSplicerRepair(building) {
   r3dCamDist = 6.6;
   r3dHintEl.style.display = 'none';
   r3dClickables = [];
-  while (r3dGroup.children.length > 0) r3dGroup.remove(r3dGroup.children[0]);
+  clearR3dGroup();
 
   setR3dStepPills(['1. Jepit Fiber Putus', '2. Sejajarkan Core', '3. Tekan ARC FUSE', '4. Oven & Tes OTDR']);
 
@@ -1500,7 +1531,7 @@ function openFull3DLineCardRepair(building) {
   r3dCamDist = 5.8;
   r3dHintEl.style.display = 'none';
   r3dClickables = [];
-  while (r3dGroup.children.length > 0) r3dGroup.remove(r3dGroup.children[0]);
+  clearR3dGroup();
 
   setR3dStepPills(['1. Matikan Power (SOP)', '2. Tarik Card Rusak', '3. Pasang Card Baru', '4. Nyalakan & Tes BGP']);
 
@@ -1626,7 +1657,7 @@ function openFull3DBtsPointing(station) {
   r3dCamDist = 7.2;
   r3dHintEl.style.display = 'none';
   r3dClickables = [];
-  while (r3dGroup.children.length > 0) r3dGroup.remove(r3dGroup.children[0]);
+  clearR3dGroup();
 
   setR3dStepPills(['1. Atur Azimuth (A/D)', '2. Atur Elevasi (W/S)', '3. Kunci Baut (>=92%)']);
 
