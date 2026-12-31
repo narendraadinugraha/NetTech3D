@@ -1601,3 +1601,53 @@ pipeline.start((dt, time, fps) => {
   if (holoMap3D) holoMap3D.tick(dt, time);
   if (garage3D) garage3D.tick(dt, time);
 });
+
+// --- Smart Auto-Pause when Browser Tab is Minimized / Hidden (Prevents GPU Throttle & Lag!) ---
+let autoPaused = false;
+const pauseOverlay = document.createElement('div');
+pauseOverlay.id = 'auto-pause-overlay';
+pauseOverlay.style.cssText = `
+  position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
+  background:rgba(4,7,14,0.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:#f8fafc;
+`;
+pauseOverlay.innerHTML = `
+  <div style="width:min(400px,92vw);padding:26px 28px;border-radius:18px;text-align:center;
+    background:linear-gradient(155deg,rgba(15,23,42,0.88),rgba(6,10,18,0.96));
+    border:1px solid rgba(56,189,248,0.38);box-shadow:0 32px 80px rgba(0,0,0,0.82)">
+    <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#38bdf8;letter-spacing:0.1em;margin-bottom:8px">HEMAT GPU · AUTO-PAUSE</div>
+    <h2 style="font-family:'Chakra Petch',sans-serif;font-size:24px;font-weight:700;margin:0 0 8px">Game Dijeda Otomatis</h2>
+    <p style="font-size:13px;color:#94a3b8;line-height:1.55;margin:0 0 18px">Render 3D &amp; audio dibekukan saat tab diminimize agar tetap lancar 60 FPS saat dibuka kembali.</p>
+    <button type="button" id="btn-resume-game" style="width:100%;padding:11px 18px;border-radius:10px;border:1px solid #38bdf8;
+      background:#0284c7;color:#fff;font-size:14px;font-weight:700;cursor:pointer">▶ Lanjutkan Bermain</button>
+  </div>
+`;
+document.body.appendChild(pauseOverlay);
+
+function resumeFromAutoPause() {
+  if (!autoPaused) return;
+  autoPaused = false;
+  pauseOverlay.style.display = 'none';
+  fx.resumeAudio();
+  pipeline.resume();
+  if (!inStartMenu && !sim.isModalOpen() && !repairLab.isActive() && !isNetTraceOSOpen()) {
+    player.setInputPaused(false);
+  }
+}
+
+pauseOverlay.querySelector('#btn-resume-game').addEventListener('click', resumeFromAutoPause);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    pipeline.pause();
+    fx.suspendAudio();
+    if (!inStartMenu) {
+      autoPaused = true;
+      player.setInputPaused(true);
+      pauseOverlay.style.display = 'flex';
+    }
+  } else if (inStartMenu) {
+    fx.resumeAudio();
+    pipeline.resume();
+  }
+});

@@ -935,6 +935,18 @@ export function createFX(scene) {
     }
   }
 
+  function suspendAudio() {
+    if (audioCtx && audioCtx.state === 'running') {
+      audioCtx.suspend().catch(() => {});
+    }
+  }
+
+  function resumeAudio() {
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  }
+
   return {
     emitJumpDust,
     emitVehicleDust,
@@ -947,6 +959,8 @@ export function createFX(scene) {
     updateMusic,
     updateEngineAudio,
     toggleMute,
+    suspendAudio,
+    resumeAudio,
     updateGpsArrow,
     setRain,
     setIndoors,

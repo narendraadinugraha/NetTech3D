@@ -1112,10 +1112,14 @@ export function createPipeline(container) {
     prevViewProj.copy(currentViewProj);
   }
 
+  let activeFrameFn = null;
+  let paused = false;
+
   function start(onTick) {
     lastTime = performance.now();
 
     function frame(now) {
+      if (paused) { rafId = null; return; }
       rafId = requestAnimationFrame(frame);
       const rawDt = (now - lastTime) / 1000;
       lastTime = now;
@@ -1136,7 +1140,28 @@ export function createPipeline(container) {
       renderHDRWithBloom(timeSec, dt);
     }
 
+    activeFrameFn = frame;
+    paused = false;
     rafId = requestAnimationFrame(frame);
+  }
+
+  function pause() {
+    paused = true;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  function resume() {
+    if (!paused) return;
+    paused = false;
+    lastTime = performance.now();
+    fpsSmoothed = 60;
+    onResize();
+    if (activeFrameFn && rafId === null) {
+      rafId = requestAnimationFrame(activeFrameFn);
+    }
   }
 
   function stop() {
@@ -1199,6 +1224,9 @@ export function createPipeline(container) {
     setMotionSpeed,
     updateShadowFocus,
     start,
+    pause,
+    resume,
+    isPaused: () => paused,
     stop,
   };
 }
