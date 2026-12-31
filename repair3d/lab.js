@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CASE_DATA, T568B_ORDER } from '../sim.js';
 import { isConfigLabOpen } from '../config-lab.js';
 import { openNetTraceOS, isNetTraceOSOpen } from './nettrace-os.js';
+import { buildWorkbenchEnvironment, makePanelTexture, makeLcdTexture, createWorkbenchParticles } from './workbench-fx.js';
 
 export function createRepair3DLab({ sim, fx, player, isAnyModalOpen }) {
 // ============================================================================
@@ -55,8 +56,39 @@ let r3dSpliceState = null;
 let r3dLineCardState = null;
 let r3dBtsState = null;
 let r3dConsoleState = null;
+let r3dParticles = null;
+let r3dShakeTimer = 0;
+let r3dShakeAmp = 0;
 const r3dRaycaster = new THREE.Raycaster();
 const r3dMouse = new THREE.Vector2();
+
+function triggerShake(amp = 0.08, dur = 0.16) {
+  r3dShakeAmp = Math.max(r3dShakeAmp, amp);
+  r3dShakeTimer = Math.max(r3dShakeTimer, dur);
+}
+
+function setHoverHighlight(nextObj) {
+  if (r3dHoverObj === nextObj) return;
+  if (r3dHoverObj) {
+    r3dHoverObj.scale.copy(r3dHoverObj.userData.__baseScale || new THREE.Vector3(1, 1, 1));
+    r3dHoverObj.traverse((ch) => {
+      if (ch.isMesh && ch.material && ch.material.emissive && ch.userData.__prevEmissive !== undefined) {
+        ch.material.emissiveIntensity = ch.userData.__prevEmissive;
+      }
+    });
+  }
+  r3dHoverObj = nextObj;
+  if (r3dHoverObj) {
+    if (!r3dHoverObj.userData.__baseScale) r3dHoverObj.userData.__baseScale = r3dHoverObj.scale.clone();
+    r3dHoverObj.scale.copy(r3dHoverObj.userData.__baseScale).multiplyScalar(1.045);
+    r3dHoverObj.traverse((ch) => {
+      if (ch.isMesh && ch.material && ch.material.emissive) {
+        if (ch.userData.__prevEmissive === undefined) ch.userData.__prevEmissive = ch.material.emissiveIntensity || 0;
+        ch.material.emissiveIntensity = Math.max(ch.userData.__prevEmissive + 0.45, 0.55);
+      }
+    });
+  }
+}
 
 function makeStripedWireTex(hexColor, isStriped) {
   const c = document.createElement('canvas');
@@ -182,6 +214,8 @@ function ensureFull3DRenderer() {
 
   r3dGroup = new THREE.Group();
   r3dScene.add(r3dGroup);
+  buildWorkbenchEnvironment(r3dScene);
+  r3dParticles = createWorkbenchParticles(r3dScene);
 
   window.addEventListener('resize', () => {
     if (!r3dRenderer || !r3dCamera) return;
@@ -226,6 +260,13 @@ function ensureFull3DRenderer() {
     r3dRaycaster.setFromCamera(r3dMouse, r3dCamera);
     const hits = r3dRaycaster.intersectObjects(r3dClickables, true);
     r3dCanvas.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+    if (hits.length > 0) {
+      let o = hits[0].object;
+      while (o && !o.userData.onClick && o.parent) o = o.parent;
+      setHoverHighlight(o && o.userData.onClick ? o : null);
+    } else {
+      setHoverHighlight(null);
+    }
   });
   window.addEventListener('pointerup', () => { r3dDragging = false; });
 }
@@ -466,6 +507,8 @@ function triggerStep4Crimp() {
   if (r3dStep !== 4) return;
   fx.playSfx('success');
   r3dAnimState.crimpT = 0.01;
+  triggerShake(0.075, 0.16);
+  if (r3dParticles) r3dParticles.emitSparks(new THREE.Vector3(0, 0.45, -1.2), 0xfacc15, 16);
   setR3dStepUI(5, 'Langkah 5/5: Crimping selesai! Klik Alat LAN Cable Tester 3D (kiri) untuk menguji Pin 1–8!');
 }
 
@@ -480,14 +523,25 @@ function triggerStep5Test() {
 }
 
 function updateFull3DRepair(dt, time) {
-  // Smooth Smart Close-Up Camera Glide + User Right-Drag Orbit!
+  if (r3dParticles) r3dParticles.update(dt);
+
+  // Smooth Smart Close-Up Camera Glide + Micro Camera Shake + User Right-Drag Orbit!
   const lerpAmt = Math.min(1, dt * 6.5);
   r3dCamFocus.lerp(r3dCamTargetFocus, lerpAmt);
   r3dCamDist += (r3dCamTargetDist - r3dCamDist) * lerpAmt;
 
+  let sx = 0, sy = 0;
+  if (r3dShakeTimer > 0) {
+    r3dShakeTimer = Math.max(0, r3dShakeTimer - dt);
+    sx = (Math.random() - 0.5) * r3dShakeAmp;
+    sy = (Math.random() - 0.5) * r3dShakeAmp;
+  } else {
+    r3dShakeAmp = 0;
+  }
+
   r3dCamera.position.set(
-    r3dCamFocus.x + Math.sin(r3dYaw) * Math.cos(r3dPitch) * r3dCamDist,
-    r3dCamFocus.y + Math.sin(r3dPitch) * r3dCamDist,
+    r3dCamFocus.x + sx + Math.sin(r3dYaw) * Math.cos(r3dPitch) * r3dCamDist,
+    r3dCamFocus.y + sy + Math.sin(r3dPitch) * r3dCamDist,
     r3dCamFocus.z + Math.cos(r3dYaw) * Math.cos(r3dPitch) * r3dCamDist
   );
   r3dCamera.lookAt(r3dCamFocus);
@@ -952,13 +1006,21 @@ function openFull3DRackPatchRepair(building) {
   frameBack.castShadow = true;
   rackGrp.add(frameBack);
 
-  // Top Unit: 24-Port Patch Panel (y = 2.2)
-  const patchPanel = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.68, 0.42), matFaceplate);
+  // Top Unit: 24-Port Patch Panel (y = 2.2) with crisp procedural faceplate
+  const ppTex = makePanelTexture({ title: 'CAT6 PATCH PANEL 24P', subtitle: 'TIA/EIA-568B', portCount: 0, accent: '#facc15', bg: '#162032' });
+  const patchPanel = new THREE.Mesh(
+    new THREE.BoxGeometry(4.1, 0.68, 0.42),
+    [matFaceplate, matFaceplate, matFaceplate, matFaceplate, new THREE.MeshStandardMaterial({ map: ppTex, roughness: 0.35, metalness: 0.4 }), matFaceplate]
+  );
   patchPanel.position.set(0, 2.22, 0.16);
   rackGrp.add(patchPanel);
 
-  // Lower Unit: Managed Core Switch (y = 1.05)
-  const coreSwitch = new THREE.Mesh(new THREE.BoxGeometry(4.1, 0.72, 0.48), matFaceplate);
+  // Lower Unit: Managed Core Switch (y = 1.05) with crisp procedural faceplate
+  const swTex = makePanelTexture({ title: 'MIDTOWN CORE-SW01', subtitle: '24G MANAGED POE+', portCount: 0, accent: '#38bdf8', bg: '#0f172a' });
+  const coreSwitch = new THREE.Mesh(
+    new THREE.BoxGeometry(4.1, 0.72, 0.48),
+    [matFaceplate, matFaceplate, matFaceplate, matFaceplate, new THREE.MeshStandardMaterial({ map: swTex, roughness: 0.35, metalness: 0.45 }), matFaceplate]
+  );
   coreSwitch.position.set(0, 1.05, 0.18);
   rackGrp.add(coreSwitch);
 
@@ -1395,6 +1457,8 @@ function openFull3DFusionSplicerRepair(building) {
       if (r3dStep !== 3 || !r3dSpliceState) return;
       fx.playSfx('success');
       r3dSpliceState.arcT = 0.01;
+      triggerShake(0.085, 0.22);
+      if (r3dParticles) r3dParticles.emitArcFlash(new THREE.Vector3(0, 1.18, -0.2));
       setR3dStepUI(4, 'Langkah 4/4: Las busur listrik berhasil! Klik Oven Heat-Shrink (kanan) untuk proteksi & tes OTDR!');
     },
   };
@@ -1537,8 +1601,8 @@ function openFull3DLineCardRepair(building) {
   r3dGroup.add(newCard);
   r3dClickables.push(newCard);
 
-  // Broadcast On-Air Monitor (Right)
-  const monMat = new THREE.MeshBasicMaterial({ color: 0x7f1d1d });
+  // Broadcast On-Air Monitor (Right) with crisp LCD screen
+  const monMat = new THREE.MeshBasicMaterial({ map: makeLcdTexture(['BRONX-TV 4K', 'CARD FAULT', 'NO SIGNAL'], '#ef4444', '#1a0608') });
   const mon = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 0.14), monMat);
   mon.position.set(2.55, 1.15, 0.15);
   mon.rotation.y = -0.35;
@@ -1551,6 +1615,9 @@ function openFull3DLineCardRepair(building) {
 
 function updateFull3DLineCard(dt, time) {
   const st = r3dLineCardState;
+  if (st.powerOn && !st.badRemoved && r3dParticles && Math.random() < dt * 7.5) {
+    r3dParticles.emitSmoke(new THREE.Vector3(0.05, 1.45, 0.15));
+  }
   if (st.badRemoved) {
     st.badCard.position.z += (2.8 - st.badCard.position.z) * Math.min(1, dt * 6);
     st.badCard.position.x += (-3.4 - st.badCard.position.x) * Math.min(1, dt * 5);
@@ -1565,8 +1632,10 @@ function updateFull3DLineCard(dt, time) {
     st.testTimer += dt;
     if (st.testTimer >= 1.25) {
       st.testing = false;
-      st.monMat.color.setHex(0x22c55e);
+      st.monMat.map = makeLcdTexture(['BRONX-TV 4K', 'LINE CARD OK', 'READY BGP ✓'], '#45d483', '#031d12');
+      st.monMat.needsUpdate = true;
       fx.playSfx('success');
+      triggerShake(0.05, 0.12);
       r3dPromptEl.textContent = 'FASE 1 (LINE CARD 100G 3D) PASS ✓ — Membuka Konsol BGP Core Router untuk Failover...';
       handoffToConfigLab(r3dBuilding, r3dWrongCount);
     }
@@ -1694,7 +1763,11 @@ function confirmBtsLock() {
 
 function updateFull3DBtsPointing(dt, time) {
   const st = r3dBtsState;
-  st.dishPivot.rotation.set(0, st.az, st.el, 'YXZ');
+  st.smoothAz = st.smoothAz !== undefined ? st.smoothAz : st.az;
+  st.smoothEl = st.smoothEl !== undefined ? st.smoothEl : st.el;
+  st.smoothAz += (st.az - st.smoothAz) * Math.min(1, dt * 10);
+  st.smoothEl += (st.el - st.smoothEl) * Math.min(1, dt * 10);
+  st.dishPivot.rotation.set(0, st.smoothAz, st.smoothEl, 'YXZ');
   const err = Math.hypot(st.az - st.targetAz, st.el - st.targetEl);
   st.signalPct = Math.max(8, Math.min(100, (1.0 - err / 0.72) * 100));
   const dbm = Math.round(-92 + (st.signalPct / 100) * 48);
