@@ -796,10 +796,15 @@ export function createPlayer(scene, camera, domElement, world, fx) {
   dashTopPad.position.set(0, 1.52, 1.59);
   const dashAccentStrip = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.014, 0.02), accentLedMat);
   dashAccentStrip.position.set(0, 1.47, 1.34);
-  const dashHood = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.58, 12, 1, false, 0, Math.PI), dashMat);
-  dashHood.rotation.z = Math.PI / 2;
-  dashHood.rotation.y = Math.PI / 2;
-  dashHood.position.set(-0.36, 1.52, 1.48);
+  // Sleek Open-Front Instrument Cluster Visor (top brow + thin side cheeks — never blocks gauges or steering wheel!)
+  const dashHoodTop = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.035, 0.22), dashMat);
+  dashHoodTop.position.set(-0.36, 1.67, 1.47);
+  const dashHoodL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.20), dashMat);
+  dashHoodL.position.set(-0.635, 1.58, 1.47);
+  const dashHoodR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.20), dashMat);
+  dashHoodR.position.set(-0.085, 1.58, 1.47);
+  const dashHood = new THREE.Group();
+  dashHood.add(dashHoodTop, dashHoodL, dashHoodR);
   // Center Console + Gear Shifter Stalk & Knob
   const centerConsole = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.54), dashMat);
   centerConsole.position.set(0.06, 1.06, 1.34);
@@ -1382,9 +1387,9 @@ export function createPlayer(scene, camera, domElement, world, fx) {
 
         vanGroup.updateMatrixWorld(true);
         const leanX = -state.vanSteer * Math.min(1, absSpd / 16) * 0.045;
-        const fpCamLocal = desiredCamPos.set(-0.36 + leanX, 1.74, 0.86);
+        const fpCamLocal = desiredCamPos.set(-0.36 + leanX, 1.78, 0.80);
         vanBodyPivot.localToWorld(fpCamLocal);
-        const fpLookLocal = camTarget.set(-0.36 + leanX * 2.5, 1.54, 22.0);
+        const fpLookLocal = camTarget.set(-0.36 + leanX * 2.5, 1.55, 22.0);
         vanBodyPivot.localToWorld(fpLookLocal);
         camera.position.copy(fpCamLocal);
         currentLookAt.copy(fpLookLocal);
