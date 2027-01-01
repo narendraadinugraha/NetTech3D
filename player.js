@@ -780,11 +780,11 @@ export function createPlayer(scene, camera, domElement, world, fx) {
   vanCockpitGroup.visible = false;
   vanBodyPivot.add(vanCockpitGroup);
 
-  const dashMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.76, metalness: 0.14 });
-  const dashTrimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.68 });
-  const steerMat = new THREE.MeshStandardMaterial({ color: 0x161b26, roughness: 0.48, metalness: 0.22 });
-  const gloveMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.08 });
-  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.72 });
+  const dashMat = new THREE.MeshStandardMaterial({ color: 0x243044, roughness: 0.65, metalness: 0.18, emissive: 0x0b1526, emissiveIntensity: 0.38 });
+  const dashTrimMat = new THREE.MeshStandardMaterial({ color: 0x7c8da5, roughness: 0.28, metalness: 0.65, emissive: 0x1e293b, emissiveIntensity: 0.40 });
+  const steerMat = new THREE.MeshStandardMaterial({ color: 0x3b4960, roughness: 0.42, metalness: 0.24, emissive: 0x142033, emissiveIntensity: 0.48 });
+  const gloveMat = new THREE.MeshStandardMaterial({ color: 0x52627a, roughness: 0.62, metalness: 0.10, emissive: 0x182334, emissiveIntensity: 0.38 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.65, emissive: 0x102860, emissiveIntensity: 0.42 });
   const accentLedMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
   const gaugeGlowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
   const needleMat = new THREE.MeshBasicMaterial({ color: 0xff4757 });
