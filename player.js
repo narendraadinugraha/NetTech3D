@@ -334,15 +334,17 @@ export function createPlayer(scene, camera, domElement, world, fx) {
         const ca = Math.cos(a), sa = Math.sin(a);
         const x = Math.sign(ca) * Math.pow(Math.abs(ca), pw) * Math.max(w, 0.02);
         const y = cy + Math.sign(sa) * Math.pow(Math.abs(sa), pw) * Math.max(h, 0.02);
+        const v = Math.max(0.01, Math.min(0.99, (y - 0.35) / 1.85));
         P.push(x, y, z);
-        UV.push(u, (y - 0.35) / 1.85);
+        UV.push(u, v);
       }
     }
     const stride = seg + 1;
     for (let r = 0; r < rows.length - 1; r++) {
       for (let s = 0; s < seg; s++) {
         const a = r * stride + s, b = a + 1, c = a + stride, d = c + 1;
-        ix.push(a, c, b, b, c, d);
+        // Outward-facing CCW winding for +Z progression
+        ix.push(a, b, c, b, d, c);
       }
     }
     const g = new THREE.BufferGeometry();
@@ -462,38 +464,40 @@ export function createPlayer(scene, camera, domElement, world, fx) {
   const vanAmberL = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
   const vanAmberR = new THREE.MeshBasicMaterial({ color: 0x78350f });
 
-  // Continuous Aerodynamic Lofted Van Hull (rear tailgate -> tall cargo -> sloped windshield -> sculpted nose)
+  // Continuous Aerodynamic Lofted Van Hull (watertight rear tailgate -> cargo -> sloped windshield -> sculpted nose)
   const vanHullGeo = loftHull([
-    [-2.16, 1.24, 0.92, 0.62, 4.2],
-    [-2.04, 1.25, 1.07, 0.72, 5.2],
-    [-1.40, 1.26, 1.09, 0.74, 5.6],
+    [-2.18, 1.24, 0.04, 0.04, 2.0],
+    [-2.14, 1.24, 0.96, 0.66, 4.6],
+    [-2.00, 1.25, 1.07, 0.72, 5.2],
+    [-1.35, 1.26, 1.09, 0.74, 5.6],
     [-0.20, 1.26, 1.09, 0.74, 5.6],
     [0.62,  1.25, 1.08, 0.73, 5.2],
     [1.12,  1.16, 1.05, 0.62, 4.4],
     [1.56,  0.97, 1.03, 0.43, 4.2],
     [1.98,  0.90, 0.98, 0.37, 3.8],
     [2.19,  0.84, 0.84, 0.28, 3.2],
+    [2.24,  0.83, 0.04, 0.04, 2.0],
   ], 32, 4);
   const vanHull = new THREE.Mesh(vanHullGeo, vanWhite);
   vanHull.castShadow = true;
   vanHull.receiveShadow = true;
   vanBodyPivot.add(vanHull);
 
-  // Rear & Front sculpted caps so loft ends are cleanly sealed
-  const rearCap = new THREE.Mesh(new THREE.BoxGeometry(1.86, 1.28, 0.08), vanSolidWhite);
+  // Rear window & subtle trim plate
+  const rearCap = new THREE.Mesh(new THREE.BoxGeometry(1.86, 1.26, 0.06), vanSolidWhite);
   rearCap.position.set(0, 1.24, -2.14);
   const rearWindow = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.48, 0.06), vanGlass);
-  rearWindow.position.set(0, 1.54, -2.17);
+  rearWindow.position.set(0, 1.54, -2.18);
   vanBodyPivot.add(rearCap, rearWindow);
 
-  // Sculpted Sloped Windshield & Wrap-Around Cab Windows (high-gloss reflective glass)
-  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.66, 0.12), vanGlass);
-  windshield.position.set(0, 1.58, 1.15);
-  windshield.rotation.x = -0.52;
+  // Sculpted Sloped Windshield & Wrap-Around Cab Windows (flush outside hull, zero z-fighting)
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.64, 0.08), vanGlass);
+  windshield.position.set(0, 1.62, 1.21);
+  windshield.rotation.x = -0.56;
   vanBodyPivot.add(windshield);
 
-  const sideWindows = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.50, 0.92), vanGlass);
-  sideWindows.position.set(0, 1.56, 0.78);
+  const sideWindows = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.46, 0.88), vanGlass);
+  sideWindows.position.set(0, 1.58, 0.74);
   vanBodyPivot.add(sideWindows);
 
   // Slatted Chrome-Trimmed Front Grille, Sculpted Bumpers & Aerodynamic Side Mirrors
