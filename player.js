@@ -796,13 +796,13 @@ export function createPlayer(scene, camera, domElement, world, fx) {
   dashTopPad.position.set(0, 1.52, 1.59);
   const dashAccentStrip = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.014, 0.02), accentLedMat);
   dashAccentStrip.position.set(0, 1.47, 1.34);
-  // Sleek Open-Front Instrument Cluster Visor (top brow + thin side cheeks — never blocks gauges or steering wheel!)
-  const dashHoodTop = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.035, 0.22), dashMat);
-  dashHoodTop.position.set(-0.36, 1.67, 1.47);
-  const dashHoodL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.20), dashMat);
-  dashHoodL.position.set(-0.635, 1.58, 1.47);
-  const dashHoodR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.16, 0.20), dashMat);
-  dashHoodR.position.set(-0.085, 1.58, 1.47);
+  // Sleek Open-Front Single Speedometer Visor (centered behind steering wheel)
+  const dashHoodTop = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.032, 0.22), dashMat);
+  dashHoodTop.position.set(-0.36, 1.71, 1.47);
+  const dashHoodL = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.17, 0.20), dashMat);
+  dashHoodL.position.set(-0.53, 1.61, 1.47);
+  const dashHoodR = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.17, 0.20), dashMat);
+  dashHoodR.position.set(-0.19, 1.61, 1.47);
   const dashHood = new THREE.Group();
   dashHood.add(dashHoodTop, dashHoodL, dashHoodR);
   // Center Console + Gear Shifter Stalk & Knob
@@ -845,7 +845,7 @@ export function createPlayer(scene, camera, domElement, world, fx) {
   vanCockpitGroup.add(dashMain, dashTopPad, dashAccentStrip, dashHood, centerConsole, shifterStalk, shifterKnob,
     pillarL, pillarR, roofHeader, visorL, visorR, mirrorFrame, mirrorGlass, doorL, doorR, fpWindshield);
 
-  // Dual High-Contrast Instrument Cluster (Speedometer + Tachometer)
+  // Single Crisp Centered Speedometer (KM/H) behind steering wheel
   function makeGaugeDial(unit, maxColor) {
     const cv = document.createElement('canvas');
     cv.width = 128; cv.height = 128;
@@ -864,34 +864,23 @@ export function createPlayer(scene, camera, domElement, world, fx) {
       ctx.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56);
       ctx.stroke();
     }
-    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
     ctx.fillText(unit, 64, 98);
     const t = new THREE.CanvasTexture(cv);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
   const speedDialTex = makeGaugeDial('KM/H', '#ef4444');
-  const rpmDialTex = makeGaugeDial('RPM', '#f97316');
 
-  const speedDial = new THREE.Mesh(new THREE.CircleGeometry(0.105, 24), new THREE.MeshBasicMaterial({ map: speedDialTex }));
-  speedDial.position.set(-0.48, 1.54, 1.38); speedDial.rotation.y = Math.PI;
-  const speedRim = new THREE.Mesh(new THREE.RingGeometry(0.102, 0.114, 24), gaugeGlowMat);
-  speedRim.position.set(-0.48, 1.54, 1.378); speedRim.rotation.y = Math.PI;
+  const speedDial = new THREE.Mesh(new THREE.CircleGeometry(0.115, 24), new THREE.MeshBasicMaterial({ map: speedDialTex }));
+  speedDial.position.set(-0.36, 1.59, 1.38); speedDial.rotation.y = Math.PI;
+  const speedRim = new THREE.Mesh(new THREE.RingGeometry(0.112, 0.125, 24), gaugeGlowMat);
+  speedRim.position.set(-0.36, 1.59, 1.378); speedRim.rotation.y = Math.PI;
   const speedNeedlePivot = new THREE.Group();
-  speedNeedlePivot.position.set(-0.48, 1.54, 1.375);
-  const speedNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.084, 0.008), needleMat);
-  speedNeedle.position.y = 0.034;
+  speedNeedlePivot.position.set(-0.36, 1.59, 1.375);
+  const speedNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.092, 0.008), needleMat);
+  speedNeedle.position.y = 0.038;
   speedNeedlePivot.add(speedNeedle);
-
-  const rpmDial = new THREE.Mesh(new THREE.CircleGeometry(0.095, 24), new THREE.MeshBasicMaterial({ map: rpmDialTex }));
-  rpmDial.position.set(-0.24, 1.54, 1.38); rpmDial.rotation.y = Math.PI;
-  const rpmRim = new THREE.Mesh(new THREE.RingGeometry(0.092, 0.104, 24), gaugeGlowMat);
-  rpmRim.position.set(-0.24, 1.54, 1.378); rpmRim.rotation.y = Math.PI;
-  const rpmNeedlePivot = new THREE.Group();
-  rpmNeedlePivot.position.set(-0.24, 1.54, 1.375);
-  const rpmNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.076, 0.008), needleMat);
-  rpmNeedle.position.y = 0.030;
-  rpmNeedlePivot.add(rpmNeedle);
 
   // Live Angled Center GPS / NetTrace Telemetry Infotainment Tablet (256x160 dynamic canvas!)
   const gpsCanvas = document.createElement('canvas');
@@ -930,12 +919,16 @@ export function createPlayer(scene, camera, domElement, world, fx) {
   }
   updateCockpitTablet(0, 'P');
 
-  const tabletBezel = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.03), dashMat);
-  tabletBezel.position.set(0.16, 1.54, 1.38); tabletBezel.rotation.y = 0.16;
-  const centerGpsScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.20), new THREE.MeshBasicMaterial({ map: gpsTex }));
-  centerGpsScreen.position.set(0.16 - Math.sin(0.16) * 0.018, 1.54, 1.38 - Math.cos(0.16) * 0.018);
-  centerGpsScreen.rotation.y = Math.PI + 0.16;
-  vanCockpitGroup.add(speedDial, speedRim, speedNeedlePivot, rpmDial, rpmRim, rpmNeedlePivot, tabletBezel, centerGpsScreen);
+  // Floating Center GPS Tablet mounted cleanly ABOVE dashTopPad (zero clipping!)
+  const tabYaw = 0.28;
+  const tabletStand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.06), dashTrimMat);
+  tabletStand.position.set(0.08, 1.56, 1.42);
+  const tabletBezel = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.026), dashMat);
+  tabletBezel.position.set(0.08, 1.675, 1.40); tabletBezel.rotation.y = tabYaw;
+  const centerGpsScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.19), new THREE.MeshBasicMaterial({ map: gpsTex }));
+  centerGpsScreen.position.set(0.08 - Math.sin(tabYaw) * 0.016, 1.675, 1.40 - Math.cos(tabYaw) * 0.016);
+  centerGpsScreen.rotation.y = Math.PI + tabYaw;
+  vanCockpitGroup.add(speedDial, speedRim, speedNeedlePivot, tabletStand, tabletBezel, centerGpsScreen);
 
   // Upgraded 3D Steering Column + Tilted Steering Wheel (separate mount prevents Euler wobble!)
   const steerColumnMount = new THREE.Group();
@@ -1380,8 +1373,6 @@ export function createPlayer(scene, camera, domElement, world, fx) {
         const kmhVal = absSpd * 3.6;
         const kmhNorm = Math.min(1, absSpd / 28);
         speedNeedlePivot.rotation.z = -2.1 + kmhNorm * 4.2;
-        const rpmNorm = Math.min(1, 0.12 + ((absSpd % 7.5) / 7.5) * 0.72 + (keys.w ? 0.15 : 0));
-        rpmNeedlePivot.rotation.z = -2.1 + rpmNorm * 4.2;
         const gearChar = absSpd < 0.35 ? 'P' : (state.vanSpeed < -0.2 ? 'R' : 'D');
         updateCockpitTablet(kmhVal, gearChar);
 
