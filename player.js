@@ -465,7 +465,7 @@ export function createPlayer(scene, camera, domElement, world, fx) {
   const vanAmberR = new THREE.MeshBasicMaterial({ color: 0x78350f });
 
   // Continuous Aerodynamic Lofted Van Hull (watertight rear tailgate -> cargo -> sloped windshield -> sculpted nose)
-  const vanHullGeo = loftHull([
+  const vanHullSections = [
     [-2.18, 1.24, 0.04, 0.04, 2.0],
     [-2.14, 1.24, 0.96, 0.66, 4.6],
     [-2.00, 1.25, 1.07, 0.72, 5.2],
@@ -477,27 +477,109 @@ export function createPlayer(scene, camera, domElement, world, fx) {
     [1.98,  0.90, 0.98, 0.37, 3.8],
     [2.19,  0.84, 0.84, 0.28, 3.2],
     [2.24,  0.83, 0.04, 0.04, 2.0],
-  ], 32, 4);
+  ];
+  const vanHullGeo = loftHull(vanHullSections, 32, 4);
   const vanHull = new THREE.Mesh(vanHullGeo, vanWhite);
   vanHull.castShadow = true;
   vanHull.receiveShadow = true;
   vanBodyPivot.add(vanHull);
 
+  // Curved Conformal Glass Patch Helper: samples the EXACT vanHull Catmull-Rom spline so glass hugs the curved body with zero gaps/poking!
+  function buildHullPatch(sec, zStart, zEnd, angStart, angEnd, inflate = 0.022, zSteps = 14, aSteps = 16) {
+    // Build fine sampled spline rows first
+    const fine = [];
+    const sub = 10;
+    for (let i = 0; i < sec.length - 1; i++) {
+      for (let k = 0; k < sub; k++) {
+        const t = k / sub;
+        const a = sec[Math.max(0, i - 1)], b = sec[i], c = sec[i + 1], d = sec[Math.min(sec.length - 1, i + 2)];
+        fine.push(b.map((_, j) => b[j] + 0.5 * t * (c[j] - a[j] + t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + t * (3 * (b[j] - c[j]) + d[j] - a[j])))));
+      }
+    }
+    fine.push(sec[sec.length - 1]);
+    const sampleAtZ = (zTarget) => {
+      for (let i = 0; i < fine.length - 1; i++) {
+        const r0 = fine[i], r1 = fine[i + 1];
+        if (zTarget >= r0[0] && zTarget <= r1[0]) {
+          const f = (zTarget - r0[0]) / Math.max(0.0001, r1[0] - r0[0]);
+          return r0.map((v, j) => v + (r1[j] - v) * f);
+        }
+      }
+      return fine[0];
+    };
+    const P = [], ix = [];
+    for (let rz = 0; rz <= zSteps; rz++) {
+      const z = zStart + (zEnd - zStart) * (rz / zSteps);
+      const [, cy, w, h, e] = sampleAtZ(z);
+      const pw = 2 / Math.max(1.2, e);
+      for (let sa = 0; sa <= aSteps; sa++) {
+        const ang = angStart + (angEnd - angStart) * (sa / aSteps);
+        const ca = Math.cos(ang), saSin = Math.sin(ang);
+        const x = Math.sign(ca) * Math.pow(Math.abs(ca), pw) * (w + inflate);
+        const y = cy + Math.sign(saSin) * Math.pow(Math.abs(saSin), pw) * (h + inflate);
+        P.push(x, y, z);
+      }
+    }
+    const stride = aSteps + 1;
+    for (let r = 0; r < zSteps; r++) {
+      for (let s = 0; s < aSteps; s++) {
+        const a = r * stride + s, b = a + 1, c = a + stride, d = c + 1;
+        ix.push(a, b, c, b, d, c);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setIndex(ix);
+    g.computeVertexNormals();
+    return g;
+  }
+
   // Rear window & subtle trim plate
-  const rearCap = new THREE.Mesh(new THREE.BoxGeometry(1.86, 1.26, 0.06), vanSolidWhite);
+  const rearCap = new THREE.Mesh(new THREE.BoxGeometry(1.84, 1.24, 0.06), vanSolidWhite);
   rearCap.position.set(0, 1.24, -2.14);
   const rearWindow = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.48, 0.06), vanGlass);
   rearWindow.position.set(0, 1.54, -2.18);
   vanBodyPivot.add(rearCap, rearWindow);
 
-  // Sculpted Sloped Windshield & Wrap-Around Cab Windows (flush outside hull, zero z-fighting)
-  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.84, 0.64, 0.08), vanGlass);
-  windshield.position.set(0, 1.62, 1.21);
-  windshield.rotation.x = -0.56;
+  // Conformal Curved Windshield (rubber gasket surround + curved glass + twin wipers)
+  const windshield = new THREE.Group();
+  const wsTrim = new THREE.Mesh(
+    buildHullPatch(vanHullSections, 0.80, 1.54, Math.PI * 0.16, Math.PI * 0.84, 0.016, 12, 18),
+    vanTrim
+  );
+  const wsGlass = new THREE.Mesh(
+    buildHullPatch(vanHullSections, 0.84, 1.50, Math.PI * 0.19, Math.PI * 0.81, 0.024, 12, 18),
+    vanGlass
+  );
+  windshield.add(wsTrim, wsGlass);
+  // Twin Windshield Wipers resting on lower cowl
+  for (const wx of [-0.42, 0.36]) {
+    const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.025, 0.03), vanTrim);
+    wiper.position.set(wx, 1.44, 1.52);
+    wiper.rotation.z = 0.08;
+    windshield.add(wiper);
+  }
   vanBodyPivot.add(windshield);
 
-  const sideWindows = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.46, 0.88), vanGlass);
-  sideWindows.position.set(0, 1.58, 0.74);
+  // Conformal Curved Side Cab Windows (left + right flanks with black rubber trim)
+  const sideWindows = new THREE.Group();
+  const sideWinRTrim = new THREE.Mesh(
+    buildHullPatch(vanHullSections, 0.24, 1.18, Math.PI * 0.01, Math.PI * 0.15, 0.016, 10, 8),
+    vanTrim
+  );
+  const sideWinR = new THREE.Mesh(
+    buildHullPatch(vanHullSections, 0.28, 1.14, Math.PI * 0.025, Math.PI * 0.135, 0.024, 10, 8),
+    vanGlass
+  );
+  const sideWinLTrim = new THREE.Mesh(
+    buildHullPatch(vanHullSections, 0.24, 1.18, Math.PI * 0.85, Math.PI * 0.99, 0.016, 10, 8),
+    vanTrim
+  );
+  const sideWinL = new THREE.Mesh(
+    buildHullPatch(vanHullSections, 0.28, 1.14, Math.PI * 0.865, Math.PI * 0.975, 0.024, 10, 8),
+    vanGlass
+  );
+  sideWindows.add(sideWinRTrim, sideWinR, sideWinLTrim, sideWinL);
   vanBodyPivot.add(sideWindows);
 
   // Slatted Chrome-Trimmed Front Grille, Sculpted Bumpers & Aerodynamic Side Mirrors
@@ -693,84 +775,187 @@ export function createPlayer(scene, camera, domElement, world, fx) {
     vanBodyPivot.add(tl, rev, turnR, turnF);
   }
 
-  // --- First-Person Driving 3D Cockpit (Animated Steering Wheel, Hands, Dashboard & Live Speedometer!) ---
+  // --- Upgraded First-Person Driving 3D Cockpit (Mobile Fiber Command Cab!) ---
   const vanCockpitGroup = new THREE.Group();
   vanCockpitGroup.visible = false;
   vanBodyPivot.add(vanCockpitGroup);
 
-  const dashMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.72, metalness: 0.15 });
-  const steerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.25 });
-  const gaugeBgMat = new THREE.MeshBasicMaterial({ color: 0x061524 });
+  const dashMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.76, metalness: 0.14 });
+  const dashTrimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.68 });
+  const steerMat = new THREE.MeshStandardMaterial({ color: 0x161b26, roughness: 0.48, metalness: 0.22 });
+  const gloveMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.08 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.72 });
+  const accentLedMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
   const gaugeGlowMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
   const needleMat = new THREE.MeshBasicMaterial({ color: 0xff4757 });
 
-  // Dashboard Console & Windshield A-Pillars
-  const dashMain = new THREE.Mesh(new THREE.BoxGeometry(1.92, 0.34, 0.42), dashMat);
-  dashMain.position.set(0, 1.38, 1.62);
-  const dashHood = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.26), dashMat);
-  dashHood.position.set(-0.36, 1.58, 1.62);
-  const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.1), dashMat);
-  pillarL.position.set(-0.92, 1.82, 1.56); pillarL.rotation.x = -0.32;
-  const pillarR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 0.1), dashMat);
-  pillarR.position.set(0.92, 1.82, 1.56); pillarR.rotation.x = -0.32;
-  const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.05), dashMat);
-  mirror.position.set(0, 2.08, 1.52);
-  vanCockpitGroup.add(dashMain, dashHood, pillarL, pillarR, mirror);
-
-  // Live Speedometer Gauge (with crisp 0..120 km/h tick arc) + Center GPS Tablet Screen
-  const dialCanvas = document.createElement('canvas');
-  dialCanvas.width = 128; dialCanvas.height = 128;
-  const dCtx = dialCanvas.getContext('2d');
-  dCtx.fillStyle = '#061524';
-  dCtx.beginPath(); dCtx.arc(64, 64, 62, 0, Math.PI * 2); dCtx.fill();
-  // Tick marks from bottom-left (150 deg) clockwise to bottom-right (390 deg)
-  for (let i = 0; i <= 12; i++) {
-    const a = (150 + i * 20) * Math.PI / 180;
-    const isMajor = i % 2 === 0;
-    dCtx.strokeStyle = i >= 9 ? '#ef4444' : i >= 6 ? '#facc15' : '#38bdf8';
-    dCtx.lineWidth = isMajor ? 3 : 1.5;
-    dCtx.beginPath();
-    dCtx.moveTo(64 + Math.cos(a) * (isMajor ? 42 : 48), 64 + Math.sin(a) * (isMajor ? 42 : 48));
-    dCtx.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56);
-    dCtx.stroke();
+  // Multi-Tier Sculpted Dashboard, Upper Pad, Center Console & Ambient Cyan Strip
+  const dashMain = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.34, 0.48), dashMat);
+  dashMain.position.set(0, 1.34, 1.58);
+  const dashTopPad = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.06, 0.52), dashMat);
+  dashTopPad.position.set(0, 1.52, 1.59);
+  const dashAccentStrip = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.014, 0.02), accentLedMat);
+  dashAccentStrip.position.set(0, 1.47, 1.34);
+  const dashHood = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.58, 12, 1, false, 0, Math.PI), dashMat);
+  dashHood.rotation.z = Math.PI / 2;
+  dashHood.rotation.y = Math.PI / 2;
+  dashHood.position.set(-0.36, 1.52, 1.48);
+  // Center Console + Gear Shifter Stalk & Knob
+  const centerConsole = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.54), dashMat);
+  centerConsole.position.set(0.06, 1.06, 1.34);
+  const shifterStalk = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, 0.16, 8), dashTrimMat);
+  shifterStalk.position.set(0.02, 1.32, 1.24);
+  shifterStalk.rotation.x = 0.2;
+  const shifterKnob = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), steerMat);
+  shifterKnob.position.set(0.02, 1.40, 1.26);
+  // AC Louver Vents (left, center-left, center-right, right)
+  for (const vx of [-0.78, -0.06, 0.42, 0.78]) {
+    const vent = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.075, 0.03), dashTrimMat);
+    vent.position.set(vx, 1.41, 1.34);
+    vanCockpitGroup.add(vent);
   }
-  dCtx.fillStyle = '#94a3b8'; dCtx.font = 'bold 14px sans-serif'; dCtx.textAlign = 'center';
-  dCtx.fillText('KM/H', 64, 96);
-  const dialTex = new THREE.CanvasTexture(dialCanvas);
-  const speedDial = new THREE.Mesh(
-    new THREE.CircleGeometry(0.11, 20),
-    new THREE.MeshBasicMaterial({ map: dialTex })
-  );
-  speedDial.position.set(-0.36, 1.53, 1.40);
-  speedDial.rotation.y = Math.PI;
-  const speedRim = new THREE.Mesh(new THREE.RingGeometry(0.105, 0.12, 18), gaugeGlowMat);
-  speedRim.position.set(-0.36, 1.53, 1.398);
-  speedRim.rotation.y = Math.PI;
-  const speedNeedlePivot = new THREE.Group();
-  speedNeedlePivot.position.set(-0.36, 1.53, 1.395);
-  const speedNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.088, 0.01), needleMat);
-  speedNeedle.position.y = 0.036;
-  speedNeedlePivot.add(speedNeedle);
-  const centerGpsScreen = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.04), new THREE.MeshBasicMaterial({ color: 0x0ea5e9 }));
-  centerGpsScreen.position.set(0.16, 1.52, 1.42);
-  vanCockpitGroup.add(speedDial, speedRim, speedNeedlePivot, centerGpsScreen);
+  // Windshield A-Pillars, Roof Header, Sun Visors & Interior Side Door Panels
+  const pillarL = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.86, 0.1), dashMat);
+  pillarL.position.set(-0.92, 1.82, 1.46); pillarL.rotation.x = -0.46;
+  const pillarR = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.86, 0.1), dashMat);
+  pillarR.position.set(0.92, 1.82, 1.46); pillarR.rotation.x = -0.46;
+  const roofHeader = new THREE.Mesh(new THREE.BoxGeometry(1.90, 0.09, 0.22), dashMat);
+  roofHeader.position.set(0, 2.16, 1.18);
+  const visorL = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.16), steerMat);
+  visorL.position.set(-0.46, 2.10, 1.22); visorL.rotation.x = 0.25;
+  const visorR = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.03, 0.16), steerMat);
+  visorR.position.set(0.46, 2.10, 1.22); visorR.rotation.x = 0.25;
+  const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.095, 0.045), dashMat);
+  mirrorFrame.position.set(0, 2.04, 1.36);
+  const mirrorGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.07), vanGlass);
+  mirrorGlass.position.set(0, 2.04, 1.336); mirrorGlass.rotation.y = Math.PI;
+  const doorL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.86), dashMat);
+  doorL.position.set(-0.96, 1.24, 1.06);
+  const doorR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.86), dashMat);
+  doorR.position.set(0.96, 1.24, 1.06);
+  // Subtle translucent front glass sheen in first-person
+  const fpGlassMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.06, side: THREE.DoubleSide, depthWrite: false });
+  const fpWindshield = new THREE.Mesh(new THREE.PlaneGeometry(1.82, 0.72), fpGlassMat);
+  fpWindshield.position.set(0, 1.80, 1.44); fpWindshield.rotation.x = -0.46;
+  vanCockpitGroup.add(dashMain, dashTopPad, dashAccentStrip, dashHood, centerConsole, shifterStalk, shifterKnob,
+    pillarL, pillarR, roofHeader, visorL, visorR, mirrorFrame, mirrorGlass, doorL, doorR, fpWindshield);
 
-  // Animated 3D Steering Wheel + Technician Hands Gripping the Wheel
+  // Dual High-Contrast Instrument Cluster (Speedometer + Tachometer)
+  function makeGaugeDial(unit, maxColor) {
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    const ctx = cv.getContext('2d');
+    const grd = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+    grd.addColorStop(0, '#0a1f36'); grd.addColorStop(1, '#040a14');
+    ctx.fillStyle = grd;
+    ctx.beginPath(); ctx.arc(64, 64, 62, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i <= 12; i++) {
+      const a = (150 + i * 20) * Math.PI / 180;
+      const isMajor = i % 2 === 0;
+      ctx.strokeStyle = i >= 9 ? maxColor : i >= 6 ? '#facc15' : '#38bdf8';
+      ctx.lineWidth = isMajor ? 3.2 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(64 + Math.cos(a) * (isMajor ? 41 : 48), 64 + Math.sin(a) * (isMajor ? 41 : 48));
+      ctx.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(unit, 64, 98);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+  const speedDialTex = makeGaugeDial('KM/H', '#ef4444');
+  const rpmDialTex = makeGaugeDial('RPM', '#f97316');
+
+  const speedDial = new THREE.Mesh(new THREE.CircleGeometry(0.105, 24), new THREE.MeshBasicMaterial({ map: speedDialTex }));
+  speedDial.position.set(-0.48, 1.54, 1.38); speedDial.rotation.y = Math.PI;
+  const speedRim = new THREE.Mesh(new THREE.RingGeometry(0.102, 0.114, 24), gaugeGlowMat);
+  speedRim.position.set(-0.48, 1.54, 1.378); speedRim.rotation.y = Math.PI;
+  const speedNeedlePivot = new THREE.Group();
+  speedNeedlePivot.position.set(-0.48, 1.54, 1.375);
+  const speedNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.084, 0.008), needleMat);
+  speedNeedle.position.y = 0.034;
+  speedNeedlePivot.add(speedNeedle);
+
+  const rpmDial = new THREE.Mesh(new THREE.CircleGeometry(0.095, 24), new THREE.MeshBasicMaterial({ map: rpmDialTex }));
+  rpmDial.position.set(-0.24, 1.54, 1.38); rpmDial.rotation.y = Math.PI;
+  const rpmRim = new THREE.Mesh(new THREE.RingGeometry(0.092, 0.104, 24), gaugeGlowMat);
+  rpmRim.position.set(-0.24, 1.54, 1.378); rpmRim.rotation.y = Math.PI;
+  const rpmNeedlePivot = new THREE.Group();
+  rpmNeedlePivot.position.set(-0.24, 1.54, 1.375);
+  const rpmNeedle = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.076, 0.008), needleMat);
+  rpmNeedle.position.y = 0.030;
+  rpmNeedlePivot.add(rpmNeedle);
+
+  // Live Angled Center GPS / NetTrace Telemetry Infotainment Tablet (256x160 dynamic canvas!)
+  const gpsCanvas = document.createElement('canvas');
+  gpsCanvas.width = 256; gpsCanvas.height = 160;
+  const gpsCtx = gpsCanvas.getContext('2d');
+  const gpsTex = new THREE.CanvasTexture(gpsCanvas);
+  gpsTex.colorSpace = THREE.SRGBColorSpace;
+  let lastGpsSpeed = -1;
+  function updateCockpitTablet(kmh, gear) {
+    const k = Math.round(kmh);
+    if (k === lastGpsSpeed) return;
+    lastGpsSpeed = k;
+    gpsCtx.fillStyle = '#06111e'; gpsCtx.fillRect(0, 0, 256, 160);
+    gpsCtx.strokeStyle = 'rgba(56,189,248,0.45)'; gpsCtx.lineWidth = 3; gpsCtx.strokeRect(4, 4, 248, 152);
+    // Top bar
+    gpsCtx.fillStyle = '#0c2238'; gpsCtx.fillRect(6, 6, 244, 28);
+    gpsCtx.fillStyle = '#38bdf8'; gpsCtx.font = 'bold 13px monospace'; gpsCtx.textAlign = 'left';
+    gpsCtx.fillText('NETTRACE GPS · NYC', 14, 24);
+    gpsCtx.fillStyle = '#45d483'; gpsCtx.textAlign = 'right';
+    gpsCtx.fillText('5G LINK', 242, 24);
+    // Big Speed + Gear readout
+    gpsCtx.fillStyle = '#f8fafc'; gpsCtx.font = 'bold 54px sans-serif'; gpsCtx.textAlign = 'left';
+    gpsCtx.fillText(String(k), 18, 96);
+    gpsCtx.fillStyle = '#94a3b8'; gpsCtx.font = 'bold 14px monospace';
+    gpsCtx.fillText('KM/H', 18, 116);
+    gpsCtx.fillStyle = '#facc15'; gpsCtx.font = 'bold 34px monospace'; gpsCtx.textAlign = 'right';
+    gpsCtx.fillText(gear, 236, 94);
+    gpsCtx.fillStyle = '#64748b'; gpsCtx.font = 'bold 11px monospace';
+    gpsCtx.fillText('AUTO TRANS', 236, 114);
+    // Speed bar
+    gpsCtx.fillStyle = '#13283d'; gpsCtx.fillRect(16, 130, 224, 14);
+    const pct = Math.min(1, k / 110);
+    gpsCtx.fillStyle = pct > 0.78 ? '#ef4444' : pct > 0.5 ? '#facc15' : '#38bdf8';
+    gpsCtx.fillRect(16, 130, Math.round(224 * pct), 14);
+    gpsTex.needsUpdate = true;
+  }
+  updateCockpitTablet(0, 'P');
+
+  const tabletBezel = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.03), dashMat);
+  tabletBezel.position.set(0.16, 1.54, 1.38); tabletBezel.rotation.y = 0.16;
+  const centerGpsScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.20), new THREE.MeshBasicMaterial({ map: gpsTex }));
+  centerGpsScreen.position.set(0.16 - Math.sin(0.16) * 0.018, 1.54, 1.38 - Math.cos(0.16) * 0.018);
+  centerGpsScreen.rotation.y = Math.PI + 0.16;
+  vanCockpitGroup.add(speedDial, speedRim, speedNeedlePivot, rpmDial, rpmRim, rpmNeedlePivot, tabletBezel, centerGpsScreen);
+
+  // Upgraded 3D Steering Wheel (Sport Grip, Top Marker, Stalks, Emblem) + Articulated Gloved Hands & Sleeves
   const steerWheelPivot = new THREE.Group();
-  steerWheelPivot.position.set(-0.36, 1.44, 1.24);
-  steerWheelPivot.rotation.x = 0.42;
-  const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.19, 0.026, 8, 20), steerMat);
-  const wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 12), dashMat);
+  steerWheelPivot.position.set(-0.36, 1.43, 1.22);
+  steerWheelPivot.rotation.x = 0.38;
+  const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.024, 10, 28), steerMat);
+  const wheelTopMark = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.052, 0.052), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+  wheelTopMark.position.set(0, 0.185, 0);
+  const wheelHub = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.062, 0.045, 16), dashMat);
   wheelHub.rotation.x = Math.PI / 2;
-  const spokeH = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.032, 0.025), steerMat);
-  const spokeV = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.18, 0.025), steerMat);
-  spokeV.position.y = -0.09;
-  // Gloved Technician Hands on 9-and-3 positions
-  const fpHandL = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.085, 0.075), skinMat);
-  fpHandL.position.set(-0.18, 0.02, -0.02);
-  const fpHandR = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.085, 0.075), skinMat);
-  fpHandR.position.set(0.18, 0.02, -0.02);
-  steerWheelPivot.add(wheelRing, wheelHub, spokeH, spokeV, fpHandL, fpHandR);
+  const wheelEmblem = new THREE.Mesh(new THREE.CircleGeometry(0.022, 6), accentLedMat);
+  wheelEmblem.position.set(0, 0, -0.024); wheelEmblem.rotation.y = Math.PI;
+  const spokeH = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.032, 0.024), dashTrimMat);
+  const spokeV = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.17, 0.024), dashTrimMat);
+  spokeV.position.y = -0.088;
+  // Gloved Technician Hands + Blue Uniform Sleeves gripping 9-and-3
+  const fpHandL = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.082, 0.072), gloveMat);
+  fpHandL.position.set(-0.18, 0.02, -0.015);
+  const fpArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.24, 8), sleeveMat);
+  fpArmL.position.set(-0.22, -0.07, -0.11); fpArmL.rotation.set(1.1, 0, -0.25);
+  const fpHandR = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.082, 0.072), gloveMat);
+  fpHandR.position.set(0.18, 0.02, -0.015);
+  const fpArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.24, 8), sleeveMat);
+  fpArmR.position.set(0.22, -0.07, -0.11); fpArmR.rotation.set(1.1, 0, 0.25);
+  steerWheelPivot.add(wheelRing, wheelTopMark, wheelHub, wheelEmblem, spokeH, spokeV, fpHandL, fpArmL, fpHandR, fpArmR);
   vanCockpitGroup.add(steerWheelPivot);
 
   // 4 Detailed Wheels (Tires + Metallic Alloy Rims)
@@ -1175,13 +1360,20 @@ export function createPlayer(scene, camera, domElement, world, fx) {
         rearCap.visible = false;
         rearWindow.visible = false;
         steerWheelPivot.rotation.z = -state.vanSteer * 1.45;
-        const kmhNorm = Math.min(1, Math.abs(state.vanSpeed) / 28);
+        const absSpd = Math.abs(state.vanSpeed);
+        const kmhVal = absSpd * 3.6;
+        const kmhNorm = Math.min(1, absSpd / 28);
         speedNeedlePivot.rotation.z = -2.1 + kmhNorm * 4.2;
+        const rpmNorm = Math.min(1, 0.12 + ((absSpd % 7.5) / 7.5) * 0.72 + (keys.w ? 0.15 : 0));
+        rpmNeedlePivot.rotation.z = -2.1 + rpmNorm * 4.2;
+        const gearChar = absSpd < 0.35 ? 'P' : (state.vanSpeed < -0.2 ? 'R' : 'D');
+        updateCockpitTablet(kmhVal, gearChar);
 
         vanGroup.updateMatrixWorld(true);
-        const fpCamLocal = desiredCamPos.set(-0.36, 1.76, 0.92);
+        const leanX = -state.vanSteer * Math.min(1, absSpd / 16) * 0.045;
+        const fpCamLocal = desiredCamPos.set(-0.36 + leanX, 1.74, 0.86);
         vanBodyPivot.localToWorld(fpCamLocal);
-        const fpLookLocal = camTarget.set(-0.36, 1.54, 22.0);
+        const fpLookLocal = camTarget.set(-0.36 + leanX * 2.5, 1.54, 22.0);
         vanBodyPivot.localToWorld(fpLookLocal);
         camera.position.copy(fpCamLocal);
         currentLookAt.copy(fpLookLocal);
