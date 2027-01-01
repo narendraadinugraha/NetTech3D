@@ -7,7 +7,6 @@ import { createSim, CASE_DATA, T568B_ORDER, UPGRADE_CATALOG } from './sim.js';
 import { openConfigLab, closeConfigLab, isConfigLabOpen } from './config-lab.js';
 import { closeNetTraceOS, isNetTraceOSOpen } from './repair3d/nettrace-os.js';
 import { createMinimapRenderer } from './hud/minimap.js';
-import { createHoloMap3D } from './hud/holomap3d.js';
 import { createGarage3D } from './hud/garage3d.js';
 import { createRepair3DLab } from './repair3d/lab.js';
 import { initMobileControls } from './hud/mobile-controls.js';
@@ -374,11 +373,10 @@ function toggleBigMap() {
     renderBigMapPlaces();
     bigmapModal.classList.add('open');
     sim.setModalOpen(true);
-    if (holoMap3D) holoMap3D.setOpen(true);
+    drawMinimap(performance.now() / 1000);
   } else {
     bigmapModal.classList.remove('open');
     sim.setModalOpen(false);
-    if (holoMap3D) holoMap3D.setOpen(false);
   }
 }
 
@@ -1401,18 +1399,6 @@ const drawMinimap = createMinimapRenderer({
   isBigmapOpen: () => bigmapOpen,
 });
 
-const holoMap3D = createHoloMap3D({
-  canvas: document.getElementById('holomap-canvas'),
-  world,
-  player,
-  sim,
-  onPinBuilding: (b) => {
-    fx.playSfx('success');
-    sim.pinBuilding(b.id);
-    toggleBigMap();
-  },
-});
-
 const garage3D = createGarage3D({
   canvas: document.getElementById('garage3d-canvas'),
   sim,
@@ -1442,7 +1428,7 @@ pipeline.start((dt, time, fps) => {
 
   if (fullOverlayActive) {
     repairLab.tick(dt, time);
-    if (holoMap3D) holoMap3D.tick(dt, time);
+    if (bigmapOpen) drawMinimap(time);
     if (garage3D) garage3D.tick(dt, time);
     return;
   }
@@ -1612,7 +1598,6 @@ pipeline.start((dt, time, fps) => {
     }
     repairLab.tick(dt, time);
   }
-  if (holoMap3D) holoMap3D.tick(dt, time);
   if (garage3D) garage3D.tick(dt, time);
 });
 

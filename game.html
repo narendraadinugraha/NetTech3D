@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Teknisi Jaringan 3D — New York City Open World</title>
   <script>
     try {
@@ -265,28 +265,27 @@
       background: rgba(14, 165, 233, 0.18);
     }
 
-    /* Minimap (3D Tilted Tactical Radar HUD) */
+    /* Minimap (Crisp 2D Tactical GPS HUD) */
     .minimap-wrap {
-      padding: 8px 9px 7px;
+      padding: 7px 8px 6px;
       display: flex;
       flex-direction: column;
       align-items: stretch;
       gap: 5px;
       cursor: pointer;
       pointer-events: auto;
-      background: linear-gradient(155deg, rgba(11, 18, 30, 0.78), rgba(6, 10, 18, 0.88));
-      backdrop-filter: blur(18px) saturate(150%);
-      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      background: rgba(7, 10, 18, 0.84);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid rgba(56, 189, 248, 0.28);
-      border-radius: 12px;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
       transition: border-color 0.18s, transform 0.18s;
-      width: 206px;
-      perspective: 460px;
+      width: 202px;
     }
     .minimap-wrap:hover {
       border-color: var(--cyan);
-      transform: translateY(-2px);
+      transform: translateY(-1px);
     }
     .minimap-head {
       display: flex;
@@ -332,17 +331,14 @@
     .minimap-zoom-btn:hover { background: rgba(14, 165, 233, 0.32); color: #fff; }
     .minimap-stage {
       position: relative;
-      border-radius: 8px;
+      border-radius: 7px;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 60%, rgba(14, 165, 233, 0.16), rgba(4, 7, 14, 0.96));
-      border: 1px solid rgba(56, 189, 248, 0.32);
-      transform: rotateX(24deg);
-      transform-origin: 50% 72%;
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55), inset 0 0 20px rgba(56, 189, 248, 0.12);
+      background: #060b14;
+      border: 1px solid rgba(56, 189, 248, 0.28);
     }
     #minimap {
-      width: 186px;
-      height: 174px;
+      width: 184px;
+      height: 184px;
       display: block;
     }
     .minimap-foot {
@@ -355,67 +351,46 @@
     }
     .minimap-foot strong { color: var(--amber); font-weight: 600; }
 
-    /* 3D Holographic NYC City Table Overlay */
+    /* Crisp 2D Interactive NYC Big Map Modal */
     #bigmap-modal {
       position: fixed;
       inset: 0;
-      background: radial-gradient(circle at 50% 45%, rgba(8, 20, 38, 0.84), rgba(3, 6, 12, 0.94));
-      backdrop-filter: blur(18px) saturate(140%);
-      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      background: rgba(4, 6, 12, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 45;
-      padding: 16px;
+      padding: 14px;
     }
     #bigmap-modal.open { display: flex; }
     .bigmap-card {
       position: relative;
-      background: linear-gradient(160deg, rgba(12, 20, 34, 0.72), rgba(5, 9, 17, 0.92));
-      border: 1px solid rgba(56, 189, 248, 0.32);
-      border-radius: 18px;
-      padding: 16px 18px;
+      background: var(--bg-1);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 16px;
       color: var(--fg);
-      width: min(1040px, 95vw);
-      max-height: 93vh;
+      max-width: 96vw;
+      max-height: 94vh;
+      overflow-y: auto;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.78);
     }
-    .holomap-viewport {
-      position: relative;
-      width: 100%;
-      height: clamp(310px, 56vh, 520px);
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid rgba(56, 189, 248, 0.24);
-      background: radial-gradient(circle at 50% 45%, #091628 0%, #040811 100%);
-    }
-    #holomap-canvas {
-      width: 100%;
-      height: 100%;
+    #bigmap-canvas {
+      border-radius: 8px;
+      border: 1px solid rgba(56, 189, 248, 0.28);
       display: block;
-      cursor: grab;
+      cursor: crosshair;
+      margin: 0 auto;
+      max-width: 90vw;
+      max-height: 62vh;
+      width: auto;
+      height: auto;
     }
-    #holomap-hover {
-      position: absolute;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(5, 10, 18, 0.82);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      backdrop-filter: blur(10px);
-      font-family: var(--mono);
-      font-size: 11px;
-      color: #cbd5e1;
-      white-space: nowrap;
-      pointer-events: none;
-      transition: opacity 0.18s;
-    }
-    #bigmap-canvas { display: none; }
 
     /* 3D Garage Turntable Split Modal */
     .garage-card {
@@ -1280,7 +1255,7 @@
         </div>
       </div>
 
-      <div class="minimap-wrap" id="minimap-wrap" title="Klik untuk membuka Peta Hologram 3D NYC">
+      <div class="minimap-wrap" id="minimap-wrap" title="Klik untuk memperbesar Peta 2D NYC">
         <div class="minimap-head">
           <span class="minimap-district" id="minimap-district">MANHATTAN</span>
           <button type="button" class="minimap-zoom-btn" id="minimap-zoom-btn" title="Ganti mode Zoom GPS / Peta Penuh">GPS</button>
@@ -1290,7 +1265,7 @@
         </div>
         <div class="minimap-foot">
           <span id="minimap-dist">Target: <strong>—</strong></span>
-          <span style="color:#38bdf8">HoloMap 3D ⤢</span>
+          <span style="color:#38bdf8">Peta 2D ⤢</span>
         </div>
       </div>
     </div>
@@ -1432,22 +1407,18 @@
   <div id="bigmap-modal">
     <div class="bigmap-card">
       <div class="case-head" style="margin-bottom:0">
-        <span class="case-badge">3D HOLOGRAPHIC CITY TABLE · NYC</span>
-        <span style="font-family:var(--mono);font-size:11px;color:#94a3b8">Diorama Interaktif • Klik Beacon untuk Kunci GPS</span>
+        <span class="case-badge">PETA INTERAKTIF 2D · NEW YORK CITY</span>
+        <span style="font-size:11.5px;color:#94a3b8">Klik ikon Gedung pada peta untuk kunci GPS</span>
         <button class="case-close" id="bigmap-close" type="button">Tutup (Esc)</button>
-      </div>
-      <div class="holomap-viewport">
-        <canvas id="holomap-canvas"></canvas>
-        <div id="holomap-hover">Seret untuk putar 360° • Scroll untuk Zoom • Klik beacon gedung untuk kunci GPS</div>
       </div>
       <canvas id="bigmap-canvas" width="560" height="520"></canvas>
       <div class="bigmap-places" id="bigmap-places"></div>
       <div class="bigmap-legend">
-        <span><i class="dot" style="background:#facc15;transform:rotate(45deg);border-radius:1px"></i> Beacon Gangguan</span>
+        <span><i class="dot" style="background:#facc15;transform:rotate(45deg);border-radius:1px"></i> Gedung Gangguan</span>
         <span><i class="dot" style="background:#2ecc71;transform:rotate(45deg);border-radius:1px"></i> Gedung Online</span>
         <span><i class="dot" style="background:#ff4757"></i> Relay Node Gangguan</span>
-        <span><i class="dot" style="background:#38bdf8;border-radius:1px"></i> BTS Link &amp; Mobil Servis</span>
-        <span><i class="dot" style="background:#ffffff"></i> Posisi Teknisi</span>
+        <span><i class="dot" style="background:#38bdf8;border-radius:1px"></i> Mobil Servis</span>
+        <span><i class="dot" style="background:#ffffff"></i> Posisi Pemain</span>
       </div>
     </div>
   </div>
