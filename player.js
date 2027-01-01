@@ -1167,7 +1167,9 @@ export function createPlayer(scene, camera, domElement, world, fx) {
         vanCockpitGroup.visible = true;
         windshield.visible = false;
         sideWindows.visible = false;
-        cargoBox.visible = false;
+        vanHull.visible = false;
+        rearCap.visible = false;
+        rearWindow.visible = false;
         steerWheelPivot.rotation.z = -state.vanSteer * 1.45;
         const kmhNorm = Math.min(1, Math.abs(state.vanSpeed) / 28);
         speedNeedlePivot.rotation.z = -2.1 + kmhNorm * 4.2;
@@ -1184,7 +1186,9 @@ export function createPlayer(scene, camera, domElement, world, fx) {
         vanCockpitGroup.visible = false;
         windshield.visible = true;
         sideWindows.visible = true;
-        cargoBox.visible = true;
+        vanHull.visible = true;
+    rearCap.visible = true;
+    rearWindow.visible = true;
         // First-person eye view on foot
         charGroup.visible = false;
         camera.position.set(activePos.x, activePos.y + 1.72, activePos.z);
@@ -1201,7 +1205,9 @@ export function createPlayer(scene, camera, domElement, world, fx) {
     vanCockpitGroup.visible = false;
     windshield.visible = true;
     sideWindows.visible = true;
-    cargoBox.visible = true;
+    vanHull.visible = true;
+    rearCap.visible = true;
+    rearWindow.visible = true;
     if (!isDriving) charGroup.visible = true;
 
     const dist = isDriving ? 10.5 : (isIndoors ? 4.4 : 6.8);
