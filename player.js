@@ -932,10 +932,20 @@ export function createPlayer(scene, camera, domElement, world, fx) {
   centerGpsScreen.rotation.y = Math.PI + 0.16;
   vanCockpitGroup.add(speedDial, speedRim, speedNeedlePivot, rpmDial, rpmRim, rpmNeedlePivot, tabletBezel, centerGpsScreen);
 
-  // Upgraded 3D Steering Wheel (Sport Grip, Top Marker, Stalks, Emblem) + Articulated Gloved Hands & Sleeves
+  // Upgraded 3D Steering Column + Tilted Steering Wheel (separate mount prevents Euler wobble!)
+  const steerColumnMount = new THREE.Group();
+  steerColumnMount.position.set(-0.36, 1.43, 1.22);
+  steerColumnMount.rotation.x = 0.36;
+  const steerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.24, 12), dashMat);
+  steerShaft.rotation.x = Math.PI / 2;
+  steerShaft.position.set(0, 0, 0.13);
+  const stalkL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.016), dashTrimMat);
+  stalkL.position.set(0.09, 0.02, 0.06);
+  const stalkR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.016, 0.016), dashTrimMat);
+  stalkR.position.set(-0.09, 0.02, 0.06);
+  steerColumnMount.add(steerShaft, stalkL, stalkR);
+
   const steerWheelPivot = new THREE.Group();
-  steerWheelPivot.position.set(-0.36, 1.43, 1.22);
-  steerWheelPivot.rotation.x = 0.38;
   const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.024, 10, 28), steerMat);
   const wheelTopMark = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.052, 0.052), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
   wheelTopMark.position.set(0, 0.185, 0);
@@ -946,17 +956,18 @@ export function createPlayer(scene, camera, domElement, world, fx) {
   const spokeH = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.032, 0.024), dashTrimMat);
   const spokeV = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.17, 0.024), dashTrimMat);
   spokeV.position.y = -0.088;
-  // Gloved Technician Hands + Blue Uniform Sleeves gripping 9-and-3
-  const fpHandL = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.082, 0.072), gloveMat);
-  fpHandL.position.set(-0.18, 0.02, -0.015);
-  const fpArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.24, 8), sleeveMat);
-  fpArmL.position.set(-0.22, -0.07, -0.11); fpArmL.rotation.set(1.1, 0, -0.25);
-  const fpHandR = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.082, 0.072), gloveMat);
-  fpHandR.position.set(0.18, 0.02, -0.015);
-  const fpArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.24, 8), sleeveMat);
-  fpArmR.position.set(0.22, -0.07, -0.11); fpArmR.rotation.set(1.1, 0, 0.25);
-  steerWheelPivot.add(wheelRing, wheelTopMark, wheelHub, wheelEmblem, spokeH, spokeV, fpHandL, fpArmL, fpHandR, fpArmR);
-  vanCockpitGroup.add(steerWheelPivot);
+  // Clean compact gloved hands gripping 9-and-3 (no long arms clipping dashboard!)
+  const fpHandL = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.082, 0.068), gloveMat);
+  fpHandL.position.set(-0.182, 0.01, -0.012);
+  const fpCuffL = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.046, 0.052), sleeveMat);
+  fpCuffL.position.set(-0.185, -0.035, -0.038);
+  const fpHandR = new THREE.Mesh(new THREE.BoxGeometry(0.066, 0.082, 0.068), gloveMat);
+  fpHandR.position.set(0.182, 0.01, -0.012);
+  const fpCuffR = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.046, 0.052), sleeveMat);
+  fpCuffR.position.set(0.185, -0.035, -0.038);
+  steerWheelPivot.add(wheelRing, wheelTopMark, wheelHub, wheelEmblem, spokeH, spokeV, fpHandL, fpCuffL, fpHandR, fpCuffR);
+  steerColumnMount.add(steerWheelPivot);
+  vanCockpitGroup.add(steerColumnMount);
 
   // 4 Detailed Wheels (Tires + Metallic Alloy Rims)
   const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.34, 14);
