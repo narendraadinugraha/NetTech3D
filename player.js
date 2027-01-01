@@ -306,94 +306,255 @@ export function createPlayer(scene, camera, domElement, world, fx) {
   cableCoil.position.set(0, 1.12, -0.41);
   charVisual.add(cableCoil);
 
-  // --- Build Detailed PBR Service Van (Sloped Hood, Ladder, Dish, Rotator, Suspension Pivot) ---
+  // --- Build Sculpted Lofted PBR Service Van (Superellipse Catmull-Rom Hull + 3-Map PBR Livery) ---
   const vanGroup = new THREE.Group();
   scene.add(vanGroup);
 
   const vanBodyPivot = new THREE.Group();
   vanGroup.add(vanBodyPivot);
 
-  const vanWhite = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.28, metalness: 0.14 });
-  const vanStripe = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.2 });
-  const vanGlass = new THREE.MeshStandardMaterial({ color: 0x111c2d, roughness: 0.08, metalness: 0.78 });
-  const vanChrome = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.88 });
-  const vanTrim = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.65, metalness: 0.2 });
-  const vanTire = new THREE.MeshStandardMaterial({ color: 0x171a1f, roughness: 0.88 });
+  // Superellipse Catmull-Rom Lofting helper (inspired by procedural jet fuselage modelling)
+  // sections: [z, centerY, halfW, halfH, squareness]
+  function loftHull(sec, seg = 32, sub = 4) {
+    const P = [], UV = [], ix = [], rows = [];
+    for (let i = 0; i < sec.length - 1; i++) {
+      for (let k = 0; k < sub; k++) {
+        const t = k / sub;
+        const a = sec[Math.max(0, i - 1)], b = sec[i], c = sec[i + 1], d = sec[Math.min(sec.length - 1, i + 2)];
+        rows.push(b.map((_, j) => b[j] + 0.5 * t * (c[j] - a[j] + t * (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j] + t * (3 * (b[j] - c[j]) + d[j] - a[j])))));
+      }
+    }
+    rows.push(sec[sec.length - 1]);
+    const zMin = sec[0][0], zSpan = Math.max(0.01, sec[sec.length - 1][0] - zMin);
+    for (const [z, cy, w, h, e] of rows) {
+      const pw = 2 / Math.max(1.2, e);
+      const u = (z - zMin) / zSpan;
+      for (let s = 0; s <= seg; s++) {
+        const a = (s / seg) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const x = Math.sign(ca) * Math.pow(Math.abs(ca), pw) * Math.max(w, 0.02);
+        const y = cy + Math.sign(sa) * Math.pow(Math.abs(sa), pw) * Math.max(h, 0.02);
+        P.push(x, y, z);
+        UV.push(u, (y - 0.35) / 1.85);
+      }
+    }
+    const stride = seg + 1;
+    for (let r = 0; r < rows.length - 1; r++) {
+      for (let s = 0; s < seg; s++) {
+        const a = r * stride + s, b = a + 1, c = a + stride, d = c + 1;
+        ix.push(a, c, b, b, c, d);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+    g.setIndex(ix);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  // Procedural 1024x1024 3-Map PBR Livery (Albedo + Panel-Seam Bump + Weathered Roughness)
+  function createVanLiveryPBR() {
+    const W = 1024, H = 512;
+    const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c.getContext('2d'); };
+    const c = mk(), b = mk(), r = mk();
+
+    // Base pearl-white automotive paint + subtle metallic mottling
+    c.fillStyle = '#e8edf3'; c.fillRect(0, 0, W, H);
+    b.fillStyle = '#808080'; b.fillRect(0, 0, W, H);
+    r.fillStyle = '#4c4c4c'; r.fillRect(0, 0, W, H); // Glossy clearcoat (~0.30 roughness)
+
+    let rngS = 4219;
+    const rnd = () => { rngS = (rngS * 16807) % 2147483647; return (rngS - 1) / 2147483646; };
+
+    // Subtle paint tone variation
+    for (let i = 0; i < 120; i++) {
+      c.fillStyle = rnd() < 0.5 ? 'rgba(205,215,228,0.12)' : 'rgba(255,255,255,0.14)';
+      c.fillRect(rnd() * W, rnd() * H, 30 + rnd() * 90, 20 + rnd() * 70);
+    }
+
+    // Lower dark rocker trim (matte protective undercoat)
+    c.fillStyle = '#1e293b'; c.fillRect(0, H * 0.78, W, H * 0.22);
+    r.fillStyle = '#c8c8c8'; r.fillRect(0, H * 0.78, W, H * 0.22);
+
+    // NetTraceHero NYC Cyan + Safety Gold Racing/Service Stripes
+    c.fillStyle = '#0284c7'; c.fillRect(0, H * 0.56, W, H * 0.14);
+    c.fillStyle = '#38bdf8'; c.fillRect(0, H * 0.53, W, H * 0.03);
+    c.fillStyle = '#facc15'; c.fillRect(0, H * 0.70, W, H * 0.038);
+
+    // High-visibility diagonal rear hazard chevrons
+    c.save();
+    c.beginPath(); c.rect(0, H * 0.56, W * 0.12, H * 0.18); c.clip();
+    c.fillStyle = '#facc15'; c.fillRect(0, H * 0.56, W * 0.12, H * 0.18);
+    c.fillStyle = '#0f172a';
+    for (let x = -40; x < 160; x += 26) {
+      c.beginPath(); c.moveTo(x, H * 0.76); c.lineTo(x + 13, H * 0.76); c.lineTo(x + 38, H * 0.54); c.lineTo(x + 25, H * 0.54); c.fill();
+    }
+    c.restore();
+
+    // Side lettering & unit stencil
+    c.fillStyle = '#0f172a';
+    c.font = '700 34px "Chakra Petch", sans-serif';
+    c.fillText('NETTRACEHERO', W * 0.18, H * 0.44);
+    c.fillStyle = '#0284c7';
+    c.font = '600 18px "JetBrains Mono", monospace';
+    c.fillText('NYC FIBER RESPONSE · UNIT 07', W * 0.18, H * 0.50);
+
+    // Recessed door & cargo panel seams (drawn into BOTH albedo & bumpMap!)
+    const seam = (x0, y0, x1, y1, lw = 2.6) => {
+      c.strokeStyle = 'rgba(22,28,38,0.58)'; c.lineWidth = lw;
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      b.strokeStyle = '#181818'; b.lineWidth = lw + 1.2;
+      b.beginPath(); b.moveTo(x0, y0); b.lineTo(x1, y1); b.stroke();
+      r.strokeStyle = '#d0d0d0'; r.lineWidth = lw;
+      r.beginPath(); r.moveTo(x0, y0); r.lineTo(x1, y1); r.stroke();
+    };
+    // Vertical panel gaps (rear quarter, sliding cargo door, front cab door, hood seam)
+    for (const xf of [0.14, 0.38, 0.62, 0.80, 0.90]) {
+      seam(W * xf, H * 0.12, W * xf, H * 0.78, 2.4);
+    }
+    // Horizontal beltline & sliding door track
+    seam(W * 0.14, H * 0.525, W * 0.62, H * 0.525, 2.2);
+    // Door handles
+    for (const hx of [0.34, 0.65]) {
+      c.fillStyle = '#1e293b'; c.fillRect(W * hx, H * 0.49, 24, 9);
+      b.fillStyle = '#e0e0e0'; b.fillRect(W * hx, H * 0.49, 24, 9);
+    }
+    // Side cooling louver vents near rear cargo
+    for (let k = 0; k < 5; k++) {
+      c.fillStyle = '#263244'; c.fillRect(W * 0.05, H * 0.30 + k * 10, 42, 4);
+      b.fillStyle = '#121212'; b.fillRect(W * 0.05, H * 0.30 + k * 10, 42, 4);
+    }
+
+    // Fine road dust & micro-scratches on lower body (realistic weathered look)
+    for (let i = 0; i < 420; i++) {
+      const x = rnd() * W, y = H * (0.62 + rnd() * 0.35), len = 4 + rnd() * 24;
+      c.strokeStyle = rnd() < 0.5 ? 'rgba(85,82,76,0.14)' : 'rgba(255,255,255,0.16)';
+      c.lineWidth = 0.8 + rnd() * 1.2;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(x + len, y + (rnd() - 0.5) * 3); c.stroke();
+      r.fillStyle = 'rgba(200,200,200,0.22)'; r.fillRect(x, y, len, 2);
+    }
+
+    const mkTex = (ctx, srgb) => {
+      const t = new THREE.CanvasTexture(ctx.canvas);
+      if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      return t;
+    };
+    return { map: mkTex(c, true), bump: mkTex(b, false), rough: mkTex(r, false) };
+  }
+
+  const vanLivery = createVanLiveryPBR();
+  const vanWhite = new THREE.MeshStandardMaterial({
+    map: vanLivery.map,
+    bumpMap: vanLivery.bump,
+    bumpScale: 0.035,
+    roughnessMap: vanLivery.rough,
+    roughness: 0.92,
+    metalness: 0.24,
+    envMapIntensity: 1.25,
+  });
+  const vanSolidWhite = new THREE.MeshStandardMaterial({ color: 0xe8edf3, roughness: 0.28, metalness: 0.18, envMapIntensity: 1.15 });
+  const vanGlass = new THREE.MeshStandardMaterial({ color: 0x0b1320, roughness: 0.05, metalness: 0.92, envMapIntensity: 1.75 });
+  const vanChrome = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.18, metalness: 0.92, envMapIntensity: 1.45 });
+  const vanTrim = new THREE.MeshStandardMaterial({ color: 0x1a2230, roughness: 0.62, metalness: 0.22 });
+  const vanTire = new THREE.MeshStandardMaterial({ color: 0x16191e, roughness: 0.88 });
   const vanAmberL = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
   const vanAmberR = new THREE.MeshBasicMaterial({ color: 0x78350f });
 
-  // Main rear cargo box
-  const cargoBox = new THREE.Mesh(new THREE.BoxGeometry(2.14, 1.46, 3.1), vanWhite);
-  cargoBox.position.set(0, 1.24, -0.58);
-  cargoBox.castShadow = true;
-  cargoBox.receiveShadow = true;
-  vanBodyPivot.add(cargoBox);
+  // Continuous Aerodynamic Lofted Van Hull (rear tailgate -> tall cargo -> sloped windshield -> sculpted nose)
+  const vanHullGeo = loftHull([
+    [-2.16, 1.24, 0.92, 0.62, 4.2],
+    [-2.04, 1.25, 1.07, 0.72, 5.2],
+    [-1.40, 1.26, 1.09, 0.74, 5.6],
+    [-0.20, 1.26, 1.09, 0.74, 5.6],
+    [0.62,  1.25, 1.08, 0.73, 5.2],
+    [1.12,  1.16, 1.05, 0.62, 4.4],
+    [1.56,  0.97, 1.03, 0.43, 4.2],
+    [1.98,  0.90, 0.98, 0.37, 3.8],
+    [2.19,  0.84, 0.84, 0.28, 3.2],
+  ], 32, 4);
+  const vanHull = new THREE.Mesh(vanHullGeo, vanWhite);
+  vanHull.castShadow = true;
+  vanHull.receiveShadow = true;
+  vanBodyPivot.add(vanHull);
 
-  // Cab roof + pillars + sloped nose hood
-  const cabBody = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.88, 1.25), vanWhite);
-  cabBody.position.set(0, 0.95, 1.56);
-  cabBody.castShadow = true;
-  vanBodyPivot.add(cabBody);
+  // Rear & Front sculpted caps so loft ends are cleanly sealed
+  const rearCap = new THREE.Mesh(new THREE.BoxGeometry(1.86, 1.28, 0.08), vanSolidWhite);
+  rearCap.position.set(0, 1.24, -2.14);
+  const rearWindow = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.48, 0.06), vanGlass);
+  rearWindow.position.set(0, 1.54, -2.17);
+  vanBodyPivot.add(rearCap, rearWindow);
 
-  const hoodSlope = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.32, 0.95), vanWhite);
-  hoodSlope.position.set(0, 1.22, 1.72);
-  hoodSlope.rotation.x = 0.24;
-  hoodSlope.castShadow = true;
-  vanBodyPivot.add(hoodSlope);
-
-  // Reflective blue livery stripe
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.3, 4.25), vanStripe);
-  stripe.position.set(0, 0.92, -0.02);
-  vanBodyPivot.add(stripe);
-
-  // Sloped front windshield + side cab windows
-  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.68, 0.14), vanGlass);
-  windshield.position.set(0, 1.62, 1.22);
-  windshield.rotation.x = -0.34;
+  // Sculpted Sloped Windshield & Wrap-Around Cab Windows (high-gloss reflective glass)
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.66, 0.12), vanGlass);
+  windshield.position.set(0, 1.58, 1.15);
+  windshield.rotation.x = -0.52;
   vanBodyPivot.add(windshield);
 
-  const sideWindows = new THREE.Mesh(new THREE.BoxGeometry(2.12, 0.56, 0.95), vanGlass);
-  sideWindows.position.set(0, 1.62, 0.82);
+  const sideWindows = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.50, 0.92), vanGlass);
+  sideWindows.position.set(0, 1.56, 0.78);
   vanBodyPivot.add(sideWindows);
 
-  // Front grille, metallic bumpers & side mirrors
-  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.34, 0.1), vanTrim);
-  grille.position.set(0, 0.84, 2.2);
+  // Slatted Chrome-Trimmed Front Grille, Sculpted Bumpers & Aerodynamic Side Mirrors
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.34, 0.12), vanTrim);
+  grille.position.set(0, 0.84, 2.18);
   vanBodyPivot.add(grille);
+  for (let g = 0; g < 3; g++) {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.032, 0.04), vanChrome);
+    slat.position.set(0, 0.75 + g * 0.09, 2.24);
+    vanBodyPivot.add(slat);
+  }
 
-  const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.24, 0.26), vanTrim);
-  frontBumper.position.set(0, 0.56, 2.18);
-  vanBodyPivot.add(frontBumper);
+  const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.24, 0.28), vanTrim);
+  frontBumper.position.set(0, 0.56, 2.16);
+  const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.24, 0.26), vanTrim);
+  rearBumper.position.set(0, 0.56, -2.14);
+  vanBodyPivot.add(frontBumper, rearBumper);
 
-  const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.24, 0.24), vanTrim);
-  rearBumper.position.set(0, 0.56, -2.16);
-  vanBodyPivot.add(rearBumper);
-
-  for (const sx of [-1.18, 1.18]) {
-    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.28, 0.16), vanTrim);
-    mirror.position.set(sx, 1.46, 1.16);
-    vanBodyPivot.add(mirror);
+  // Molded Wheel Arch Flares (gives realistic muscular stance)
+  const archGeo = new THREE.TorusGeometry(0.47, 0.065, 8, 18, Math.PI);
+  for (const sx of [-1.07, 1.07]) {
+    for (const wz of [-1.32, 1.32]) {
+      const arch = new THREE.Mesh(archGeo, vanTrim);
+      arch.rotation.y = Math.PI / 2;
+      arch.position.set(sx, 0.48, wz);
+      vanBodyPivot.add(arch);
+    }
+    const mirrorArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.07), vanTrim);
+    mirrorArm.position.set(sx * 1.05, 1.44, 1.14);
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.28, 0.14), vanTrim);
+    mirror.position.set(sx * 1.14, 1.48, 1.14);
+    vanBodyPivot.add(mirrorArm, mirror);
   }
 
   // Detailed Aluminum Roof Ladder (2 rails + 7 rungs)
   for (const lx of [-0.52, 0.52]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 2.75), vanChrome);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 2.65), vanChrome);
     rail.position.set(lx, 2.04, -0.62);
     vanBodyPivot.add(rail);
   }
   for (let r = 0; r < 7; r++) {
-    const rung = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.06, 0.07), vanChrome);
-    rung.position.set(0, 2.04, -1.8 + r * 0.39);
+    const rung = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.055, 0.065), vanChrome);
+    rung.position.set(0, 2.04, -1.78 + r * 0.38);
     vanBodyPivot.add(rung);
   }
 
-  // Compact Roof Telecom Dish
-  const dishMast = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.35, 6), vanTrim);
-  dishMast.position.set(0.65, 2.12, -1.55);
+  // True Concave Parabolic Roof Telecom Dish (LatheGeometry!)
+  const dishMast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.075, 0.34, 8), vanTrim);
+  dishMast.position.set(0.65, 2.12, -1.52);
   vanBodyPivot.add(dishMast);
-  const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.12, 0.14, 10), vanWhite);
-  dish.position.set(0.65, 2.34, -1.55);
-  dish.rotation.x = 0.45;
+  const dishPts = [];
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    dishPts.push(new THREE.Vector2(t * 0.42, t * t * 0.14));
+  }
+  const dish = new THREE.Mesh(new THREE.LatheGeometry(dishPts, 18), vanSolidWhite);
+  dish.position.set(0.65, 2.30, -1.52);
+  dish.rotation.x = 0.52;
+  const dishFeed = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.22, 8), vanChrome);
+  dishFeed.position.set(0, 0.14, 0);
+  dish.add(dishFeed);
   vanBodyPivot.add(dish);
 
   // Dual Flashing Amber Rotator Lightbar on Roof

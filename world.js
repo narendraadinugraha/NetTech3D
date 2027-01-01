@@ -135,24 +135,49 @@ export function createWorld(scene) {
     };
   }
 
-  function createWaterBumpTexture() {
-    const size = 128;
+  function createWaterNormalTexture() {
+    // 256x256 Multi-Directional 32-Wave Ocean Spectrum Tangent-Space Normal Map
+    const size = 256;
     const c = document.createElement('canvas');
     c.width = c.height = size;
     const ctx = c.getContext('2d');
     const img = ctx.createImageData(size, size);
+    const waves = [];
+    let ws = 1337;
+    const wr = () => { ws = (ws * 16807) % 2147483647; return (ws - 1) / 2147483646; };
+    for (let i = 0; i < 32; i++) {
+      const k = 2 + Math.pow(wr(), 1.6) * 18;
+      const ang = (wr() - 0.5) * 2.2 + 0.55;
+      const kx = Math.round(Math.cos(ang) * k);
+      const ky = Math.round(Math.sin(ang) * k);
+      if (kx === 0 && ky === 0) continue;
+      const amp = 1 / (4.5 + Math.pow(Math.hypot(kx, ky), 1.15));
+      waves.push({ kx, ky, amp, ph: wr() * Math.PI * 2 });
+    }
+    const twoPi = Math.PI * 2;
     for (let y = 0; y < size; y++) {
+      const v = (y / size) * twoPi;
       for (let x = 0; x < size; x++) {
+        const u = (x / size) * twoPi;
+        let gx = 0, gy = 0;
+        for (let i = 0; i < waves.length; i++) {
+          const wv = waves[i];
+          const ph = wv.kx * u + wv.ky * v + wv.ph;
+          const d = Math.cos(ph) * wv.amp * (0.65 + 0.35 * Math.sin(ph));
+          gx += wv.kx * d;
+          gy += wv.ky * d;
+        }
+        gx *= 0.28; gy *= 0.28;
+        const inv = 1 / Math.hypot(gx, gy, 1);
         const idx = (y * size + x) * 4;
-        const u = (x / size) * Math.PI * 2;
-        const v = (y / size) * Math.PI * 2;
-        const wave = 128 + 52 * Math.sin(u * 4 + Math.cos(v * 3)) + 36 * Math.cos(v * 6 - u * 2);
-        img.data[idx] = img.data[idx + 1] = img.data[idx + 2] = Math.max(0, Math.min(255, wave));
+        img.data[idx] = Math.max(0, Math.min(255, Math.round((-gx * inv * 0.5 + 0.5) * 255)));
+        img.data[idx + 1] = Math.max(0, Math.min(255, Math.round((-gy * inv * 0.5 + 0.5) * 255)));
+        img.data[idx + 2] = Math.max(0, Math.min(255, Math.round((inv * 0.5 + 0.5) * 255)));
         img.data[idx + 3] = 255;
       }
     }
     ctx.putImageData(img, 0, 0);
-    return configureRepeatTex(c, 18, 18, false);
+    return configureRepeatTex(c, 22, 22, false);
   }
 
   function createFacadePBR(baseHex, litColors, isGlassTower = false) {
@@ -246,15 +271,15 @@ export function createWorld(scene) {
   // --- Shared PBR Materials ---
   const asphaltPBR = createAsphaltPBR();
   const sidewalkPBR = createSidewalkPBR();
-  const waterBump = createWaterBumpTexture();
+  const waterNormal = createWaterNormalTexture();
 
   const matWater = new THREE.MeshStandardMaterial({
-    color: 0x1b5c8a,
-    roughness: 0.14,
-    metalness: 0.36,
-    bumpMap: waterBump,
-    bumpScale: 0.18,
-    envMapIntensity: 1.3,
+    color: 0x134a73,
+    roughness: 0.08,
+    metalness: 0.52,
+    normalMap: waterNormal,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    envMapIntensity: 1.65,
   });
   const matAsphalt = new THREE.MeshStandardMaterial({
     map: asphaltPBR.map,
@@ -7610,8 +7635,8 @@ export function createWorld(scene) {
   }
 
   function updateWater(dt) {
-    waterBump.offset.x = (waterBump.offset.x + dt * 0.045) % 1;
-    waterBump.offset.y = (waterBump.offset.y + dt * 0.025) % 1;
+    waterNormal.offset.x = (waterNormal.offset.x + dt * 0.045) % 1;
+    waterNormal.offset.y = (waterNormal.offset.y + dt * 0.025) % 1;
     waterUniforms.uTime.value += dt;
     const t = waterUniforms.uTime.value;
 

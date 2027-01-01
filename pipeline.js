@@ -122,9 +122,13 @@ export function createPipeline(container) {
         float sunElevationBoost = 1.0 + (1.0 - clamp(sunDir.y, 0.0, 1.0)) * 1.4;
         vec3 mieScatter = uMieColor * miePhase * 0.055 * sunElevationBoost * (1.0 - uNightFactor * 0.85);
 
-        // Bright HDR sun disc for subtle bloom
+        // Bright HDR sun disc for subtle bloom + golden horizon warm-shift & multiple-scatter fill
         float sunDisc = smoothstep(0.9982, 0.9995, cosTheta) * (1.0 - uNightFactor * 0.7);
         vec3 sunGlow = uMieColor * sunDisc * 3.8;
+        float warmHoriz = exp(-h * 2.2) * (1.0 - uNightFactor * 0.85) * (0.35 + 0.65 * (1.0 - clamp(sunDir.y, 0.0, 1.0)));
+        float skyLuma = dot(sky, vec3(0.3, 0.5, 0.2));
+        sky = mix(sky, vec3(skyLuma) * vec3(1.28, 0.94, 0.72), 0.32 * warmHoriz);
+        sky += vec3(0.014, 0.032, 0.068) * (1.0 - 0.5 * exp(-h * 3.0)) * (1.0 - uNightFactor * 0.6);
 
         // Subtle stars at night
         if (uNightFactor > 0.1 && dir.y > 0.06) {
@@ -592,14 +596,13 @@ export function createPipeline(container) {
         vec3 bloom = texture2D(tBloom, vUv).rgb;
         vec3 mapped = acesFilmic((hdr + bloom * uBloomStrength) * uExposure);
 
-        // 4. Cinematic Color Grading: Cool Shadows, Warm Highlights, Smooth S-Curve Contrast
+        // 4. Cinematic Color Grading: Crisp Saturation + Teal Shadows / Warm Highlights + Filmic S-Curve
         float luma = dot(mapped, vec3(0.2126, 0.7152, 0.0722));
-        vec3 shadowTint = vec3(0.94, 0.98, 1.06);
-        vec3 highlightTint = vec3(1.05, 1.01, 0.94);
-        mapped *= mix(shadowTint, highlightTint, smoothstep(0.15, 0.85, luma));
+        mapped = mix(vec3(luma), mapped, 1.08);
+        mapped += mix(vec3(-0.016, 0.005, 0.024), vec3(0.028, 0.005, -0.022), smoothstep(0.16, 0.74, luma));
 
         vec3 sCurve = mapped * mapped * (3.0 - 2.0 * mapped);
-        mapped = mix(mapped, sCurve, 0.16);
+        mapped = mix(mapped, sCurve, 0.26);
 
         // 5. Thin Vignette & Fine Animated Film Grain
         float vignette = mix(1.0, smoothstep(0.98, 0.34, length(centerVec)), 0.22);
