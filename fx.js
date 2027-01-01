@@ -25,6 +25,7 @@ export function createFX(scene) {
 
   // --- Web Audio API Procedural Sound Engine (Zero external audio files) ---
   let audioCtx = null;
+  let masterOut = null;
   let audioMuted = false;
   let engineOsc = null;
   let engineSubOsc = null;
@@ -39,6 +40,15 @@ export function createFX(scene) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
+      // Soft DynamicsCompressor master limiter keeps loud engine + horn + SFX + radio punchy with zero clipping
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -8;
+      comp.knee.value = 14;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.14;
+      comp.connect(audioCtx.destination);
+      masterOut = comp;
     }
     if (audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
@@ -46,7 +56,7 @@ export function createFX(scene) {
     return audioCtx;
   }
 
-  function playTone(freq, duration, type = 'sine', vol = 0.08, freqEnd = null) {
+  function playTone(freq, duration, type = 'sine', vol = 0.22, freqEnd = null) {
     const ctx = ensureAudio();
     if (!ctx) return;
     const now = ctx.currentTime;
@@ -60,7 +70,7 @@ export function createFX(scene) {
     gain.gain.setValueAtTime(vol, now);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(masterOut || ctx.destination);
     osc.start(now);
     osc.stop(now + duration + 0.02);
   }
@@ -68,17 +78,17 @@ export function createFX(scene) {
   function playSfx(name) {
     if (audioMuted) return;
     if (name === 'jump') {
-      playTone(210, 0.14, 'triangle', 0.07, 420);
+      playTone(210, 0.14, 'triangle', 0.24, 420);
     } else if (name === 'door') {
-      playTone(340, 0.12, 'sine', 0.06, 520);
+      playTone(340, 0.12, 'sine', 0.24, 520);
     } else if (name === 'click') {
-      playTone(620, 0.055, 'triangle', 0.05, 760);
+      playTone(620, 0.055, 'triangle', 0.18, 760);
     } else if (name === 'error') {
-      playTone(175, 0.22, 'sawtooth', 0.06, 120);
+      playTone(175, 0.22, 'sawtooth', 0.22, 120);
     } else if (name === 'success') {
-      playTone(523.25, 0.14, 'triangle', 0.08);
-      setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.08), 110);
-      setTimeout(() => playTone(783.99, 0.24, 'triangle', 0.09), 220);
+      playTone(523.25, 0.14, 'triangle', 0.26);
+      setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.28), 110);
+      setTimeout(() => playTone(783.99, 0.24, 'triangle', 0.32), 220);
     } else if (name === 'horn') {
       // Realistic Dual-Tone NYC Service Van Horn (F4 + A4 + warm lowpass brass resonance)
       const ctx = ensureAudio();
@@ -90,11 +100,11 @@ export function createFX(scene) {
       hornFilter.Q.value = 0.7;
       const hGain = ctx.createGain();
       hGain.gain.setValueAtTime(0.0001, now);
-      hGain.gain.linearRampToValueAtTime(0.24, now + 0.02);
-      hGain.gain.setValueAtTime(0.22, now + 0.24);
-      hGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+      hGain.gain.linearRampToValueAtTime(0.62, now + 0.02);
+      hGain.gain.setValueAtTime(0.56, now + 0.24);
+      hGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
       hornFilter.connect(hGain);
-      hGain.connect(ctx.destination);
+      hGain.connect(masterOut || ctx.destination);
       for (const freq of [349.23, 440.0, 698.46]) {
         const o = ctx.createOscillator();
         o.type = freq > 500 ? 'triangle' : 'sawtooth';
@@ -193,7 +203,7 @@ export function createFX(scene) {
     gain.gain.exponentialRampToValueAtTime(0.0005, now + dur);
     osc.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(masterOut || ctx.destination);
     osc.start(now);
     osc.stop(now + dur + 0.03);
   }
@@ -236,18 +246,18 @@ export function createFX(scene) {
       // Play warm mellow chord pad on downbeat of each bar
       if (stepCount % 8 === 0) {
         for (let i = 0; i < chord.length; i++) {
-          playMusicNote(chord[i], stepLen * 7.2, activeTrack.type, 0.014);
+          playMusicNote(chord[i], stepLen * 7.2, activeTrack.type, 0.045);
         }
         // Soft sub bass note
-        playMusicNote(chord[0] * 0.5, stepLen * 3.8, 'sine', 0.026);
+        playMusicNote(chord[0] * 0.5, stepLen * 3.8, 'sine', 0.082);
       } else if (stepCount % 4 === 0) {
-        playMusicNote(chord[0] * 0.5, stepLen * 2.5, 'sine', 0.018);
+        playMusicNote(chord[0] * 0.5, stepLen * 2.5, 'sine', 0.056);
       }
 
       // Play gentle melody note
       const melNote = activeTrack.melody[stepCount % activeTrack.melody.length];
       if (melNote > 0) {
-        playMusicNote(melNote, stepLen * 1.9, 'sine', 0.016);
+        playMusicNote(melNote, stepLen * 1.9, 'sine', 0.052);
       }
       stepCount++;
     }
@@ -294,7 +304,7 @@ export function createFX(scene) {
       engineOsc.connect(midG); midG.connect(engineFilter);
       engineHarmOsc.connect(harmG); harmG.connect(engineFilter);
       engineFilter.connect(engineGain);
-      engineGain.connect(ctx.destination);
+      engineGain.connect(masterOut || ctx.destination);
       engineGain.gain.value = 0.0001;
 
       // Lightweight 0.45s rolling tire/wind noise buffer (instant init, zero micro-freeze on vehicle entry!)
@@ -316,7 +326,7 @@ export function createFX(scene) {
       engineRoadGain.gain.value = 0.0001;
       nSrc.connect(nFilter);
       nFilter.connect(engineRoadGain);
-      engineRoadGain.connect(ctx.destination);
+      engineRoadGain.connect(masterOut || ctx.destination);
 
       engineOsc.start();
       engineSubOsc.start();
@@ -324,12 +334,12 @@ export function createFX(scene) {
       nSrc.start();
     }
     const norm = Math.min(1, speedAbs / 30);
-    // Smooth continuous RPM pitch curve (no abrupt % 1 drop or clipping at top speed!)
+    // Smooth continuous RPM pitch curve (loud & punchy without buzzing at top speed!)
     const rpmCurve = Math.pow(norm, 0.85);
     const baseFreq = 64 + rpmCurve * 92;
-    const targetFilter = 220 + rpmCurve * 440;
-    const targetVol = 0.06 + rpmCurve * 0.075;
-    const roadVol = 0.008 + norm * norm * 0.085;
+    const targetFilter = 260 + rpmCurve * 520;
+    const targetVol = 0.21 + rpmCurve * 0.26;
+    const roadVol = 0.028 + norm * norm * 0.24;
     engineSubOsc.frequency.setTargetAtTime(baseFreq * 0.75, ctx.currentTime, 0.08);
     engineOsc.frequency.setTargetAtTime(baseFreq, ctx.currentTime, 0.08);
     engineHarmOsc.frequency.setTargetAtTime(baseFreq * 2.0, ctx.currentTime, 0.08);
